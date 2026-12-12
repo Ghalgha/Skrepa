@@ -372,10 +372,14 @@ pub fn sync_persisted_peers(
     running: &RunningWireGuard,
     db: &crate::server_db::Database,
 ) -> Result<(), String> {
+    let count = db.devices.len();
     for client in db.devices.values() {
         if let Some(client) = client {
             let _ = upsert_peer(running, client);
         }
+    }
+    if count > 0 {
+        crate::server_log!("[WG] Восстановлено сохранённых устройств: {count}");
     }
     Ok(())
 }
