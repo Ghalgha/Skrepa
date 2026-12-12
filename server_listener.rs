@@ -27,6 +27,10 @@ impl PooledPacket {
         buffer.resize(8192, 0);
         buffer
     }
+
+    fn queued_size(&self) -> usize {
+        self.0.capacity() + 2
+    }
 }
 
 impl Deref for PooledPacket {
@@ -150,7 +154,7 @@ impl crate::server_connections::PacketConnection for WrappedPacketConnection {
             };
             match message {
                 IncomingMessage::Packet(packet) => {
-                    self.incoming_size.fetch_sub(packet.len() + 2, Ordering::AcqRel);
+                    self.incoming_size.fetch_sub(packet.queued_size(), Ordering::AcqRel);
                     break packet;
                 }
                 IncomingMessage::NetworkError(kind, message) => {
@@ -430,7 +434,7 @@ impl WrappedUdpListener {
                     let existing = thread_peers.lock().unwrap().get(&remote).cloned();
                     if let Some(peer) = existing {
                         if let Some(sender) = peer.incoming_tx.lock().unwrap().as_ref() {
-                            let packet_size = packet.len() + 2;
+                            let packet_size = packet.queued_size();
                             let mut queued = peer.incoming_size.load(Ordering::Acquire);
                             loop {
                                 if queued + packet_size > 4 * 1024 * 1024 {
@@ -473,7 +477,7 @@ impl WrappedUdpListener {
                         local,
                     ));
 
-                    let packet_size = packet.len() + 2;
+                    let packet_size = packet.queued_size();
                     connection.incoming_size.store(packet_size, Ordering::Release);
                     if packet_tx.send(IncomingMessage::Packet(packet)).is_err() {
                         continue;
