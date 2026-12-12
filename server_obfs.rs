@@ -45,7 +45,7 @@ pub fn connection_credential_matches(
 
 
 use crate::obfs::{
-    is_rtp_packet, new_obfs_config, new_obfs_state, unwrap_packet, wrap_packet, ObfsConfig,
+    is_rtp_packet, new_obfs_config, new_obfs_state, unwrap_packet, wrap_packet_into, ObfsConfig,
     ReplayWindow,
 };
 use crate::rtp_streams::{obfs_peer_accepts_dual, obfs_peer_wants_extension, ObfsState};
@@ -190,7 +190,11 @@ impl WrapPacketSession {
     }
 
     /// Encrypt one outgoing payload using the negotiated peer extensions.
-    pub fn write_packet(&mut self, payload: &[u8]) -> Result<Vec<u8>, String> {
+    pub fn write_packet_into(
+        &mut self,
+        payload: &[u8],
+        out: &mut Vec<u8>,
+    ) -> Result<(), String> {
         if !self.selected || self.key.len() != crate::WRAP_KEY_LEN {
             return Err("wrap: key not selected".into());
         }
@@ -211,8 +215,14 @@ impl WrapPacketSession {
         if self.peer_dual {
             state.enable_dual(&self.key, config.ssrc);
         }
-        wrap_packet(&self.key, payload, config, state)
+        wrap_packet_into(&self.key, payload, config, state, out)
             .map_err(|error| format!("obfs wrap: {error}"))
+    }
+
+    pub fn write_packet(&mut self, payload: &[u8]) -> Result<Vec<u8>, String> {
+        let mut out = Vec::new();
+        self.write_packet_into(payload, &mut out)?;
+        Ok(out)
     }
 
     pub fn answer_diag_request(

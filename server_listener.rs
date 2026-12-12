@@ -19,6 +19,7 @@ enum IncomingMessage {
 pub struct WrappedPacketConnection {
     socket: Mutex<Option<Arc<UdpSocket>>>,
     session: Mutex<WrapPacketSession>,
+    outgoing: Mutex<Vec<u8>>,
     incoming: Mutex<mpsc::Receiver<IncomingMessage>>,
     incoming_tx: Mutex<Option<mpsc::Sender<IncomingMessage>>>,
     incoming_size: AtomicUsize,
@@ -29,6 +30,7 @@ pub struct WrappedPacketConnection {
     read_deadline: Mutex<Option<Instant>>,
     write_deadline: Mutex<Option<Instant>>,
     closed: AtomicBool,
+    auth_log: AtomicBool,
     peers: Weak<Mutex<HashMap<SocketAddr, Arc<WrappedPacketConnection>>>>,
     accepting: Arc<AtomicBool>,
     listener_thread: Arc<Mutex<Option<JoinHandle<()>>>>,
@@ -51,6 +53,7 @@ impl WrappedPacketConnection {
         Self {
             socket: Mutex::new(Some(socket)),
             session: Mutex::new(session),
+            outgoing: Mutex::new(Vec::with_capacity(1800)),
             incoming: Mutex::new(incoming),
             incoming_tx: Mutex::new(Some(incoming_tx)),
             incoming_size: AtomicUsize::new(0),
@@ -61,6 +64,7 @@ impl WrappedPacketConnection {
             read_deadline: Mutex::new(None),
             write_deadline: Mutex::new(None),
             closed: AtomicBool::new(false),
+            auth_log: AtomicBool::new(false),
             peers,
             accepting,
             listener_thread,
@@ -168,6 +172,14 @@ impl crate::server_connections::PacketConnection for WrappedPacketConnection {
                         &self.local.to_string(),
                         &self.remote.to_string(),
                     ).map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error))?;
+                    if self.auth_log.compare_exchange(
+                        false, true, Ordering::AcqRel, Ordering::Acquire,
+                    ).is_ok() {
+                        crate::server_log!(
+                            "[WRAP] OK: ключ выбран для {} (keys={})",
+                            self.remote, self.keys.count()
+                        );
+                    }
                     return Ok((size, self.remote));
                 }
                 Err(error) => {
@@ -192,6 +204,14 @@ impl crate::server_connections::PacketConnection for WrappedPacketConnection {
                             if crate::server_obfs::is_wrapped_rtp_packet(&packet) {
                                 crate::server_netdiag::server_diag()
                                     .note_auth_failure(&self.listener, &self.remote.to_string());
+                                if self.auth_log.compare_exchange(
+                                    false, true, Ordering::AcqRel, Ordering::Acquire,
+                                ).is_ok() {
+                                    crate::server_log!(
+                                        "[WRAP] Отказ: RTP AEAD auth failed from {} (keys={})",
+                                        self.remote, self.keys.count()
+                                    );
+                                }
                             }
                         }
                     }
@@ -200,6 +220,7 @@ impl crate::server_connections::PacketConnection for WrappedPacketConnection {
             }
         }
 
+        let previous_key_id = session.key_id().to_owned();
         let size = session.read_packet(
             self.keys,
             &packet,
@@ -207,20 +228,28 @@ impl crate::server_connections::PacketConnection for WrappedPacketConnection {
             &self.local.to_string(),
             &self.remote.to_string(),
         ).map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error))?;
+        if session.key_id() != previous_key_id {
+            crate::server_log!(
+                "[WRAP] Обновлен ключ на лету для {} (пароль изменился/обновился)",
+                self.remote
+            );
+        }
 
         Ok((size, self.remote))
     }
 
-    fn write_to(&self, buffer: &[u8], _address: SocketAddr) -> io::Result<usize> {
+    fn write_to(&self, buffer: &[u8], address: SocketAddr) -> io::Result<usize> {
         if self.write_deadline.lock().unwrap().is_some_and(|deadline| Instant::now() >= deadline) {
             return Err(io::Error::new(io::ErrorKind::TimedOut, "packet write deadline"));
         }
-        let wrapped = self.session.lock().unwrap().write_packet(buffer)
+        let mut session = self.session.lock().unwrap();
+        let mut wrapped = self.outgoing.lock().unwrap();
+        session.write_packet_into(buffer, &mut wrapped)
             .map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error))?;
         self.socket.lock().unwrap()
             .as_ref()
             .ok_or_else(|| io::Error::new(io::ErrorKind::NotConnected, "UDP listener closed"))?
-            .send_to(&wrapped, self.remote)
+            .send_to(&wrapped, address)
             .map(|_| buffer.len())
     }
 

@@ -82,12 +82,13 @@ fn get_aead(key: &[u8]) -> Result<Arc<ChaCha20Poly1305>, String> {
     Ok(aead)
 }
 
-pub fn wrap_packet(
+pub fn wrap_packet_into(
     key: &[u8],
     payload: &[u8],
     cfg: &ObfsConfig,
     state: &mut ObfsState,
-) -> Result<Vec<u8>, String> {
+    out: &mut Vec<u8>,
+) -> Result<(), String> {
     if key.len() != WRAP_KEY_LEN {
         return Err(format!(
             "obfs: key must be {WRAP_KEY_LEN} bytes (got {})",
@@ -106,29 +107,38 @@ pub fn wrap_packet(
         .map_err(|error| format!("obfs: padding random: {error}"))?;
 
     let header_len = if fields.ext { 24 } else { RTP_HEADER_LEN_LEGACY };
-    let mut out = vec![0u8; header_len + payload.len() + AEAD_TAG_LEN + padding_total];
-    put_rtp_header(&mut out[..header_len], fields, padding_total > 0);
+    out.resize(header_len + payload.len() + AEAD_TAG_LEN + padding_total, 0);
+    let (header, rest) = out.split_at_mut(header_len);
+    put_rtp_header(header, fields, padding_total > 0);
+    let (ciphertext, tail) = rest.split_at_mut(payload.len());
+    ciphertext.copy_from_slice(payload);
 
     let aead = get_aead(key).map_err(|error| format!("obfs: cipher init: {error}"))?;
-    let mut encrypted = payload.to_vec();
     let tag = aead
-        .encrypt_in_place_detached(Nonce::from_slice(&nonce), &out[..header_len], &mut encrypted)
+        .encrypt_in_place_detached(Nonce::from_slice(&nonce), header, ciphertext)
         .map_err(|error| format!("obfs: auth: {error}"))?;
-    let payload_start = header_len;
-    let tag_start = payload_start + encrypted.len();
-    out[payload_start..tag_start].copy_from_slice(&encrypted);
-    out[tag_start..tag_start + AEAD_TAG_LEN].copy_from_slice(&tag);
+    tail[..AEAD_TAG_LEN].copy_from_slice(&tag);
 
     if padding_total > 1 {
-        let padding_end = out.len() - 1;
         rand::rngs::OsRng
-            .try_fill_bytes(&mut out[tag_start + AEAD_TAG_LEN..padding_end])
+            .try_fill_bytes(&mut tail[AEAD_TAG_LEN..AEAD_TAG_LEN + padding_total - 1])
             .map_err(|error| format!("obfs: padding bytes: {error}"))?;
     }
     if padding_total > 0 {
-        let last = out.len() - 1;
-        out[last] = padding_total as u8;
+        let last = tail.len() - 1;
+        tail[last] = padding_total as u8;
     }
+    Ok(())
+}
+
+pub fn wrap_packet(
+    key: &[u8],
+    payload: &[u8],
+    cfg: &ObfsConfig,
+    state: &mut ObfsState,
+) -> Result<Vec<u8>, String> {
+    let mut out = Vec::new();
+    wrap_packet_into(key, payload, cfg, state, &mut out)?;
     Ok(out)
 }
 
@@ -174,16 +184,15 @@ pub fn unwrap_packet(key: &[u8], wire: &[u8], dst: &mut [u8]) -> Result<usize, S
 
     let nonce = build_nonce(ssrc, seq, ts);
     let aead = get_aead(key).map_err(|error| format!("obfs: cipher init: {error}"))?;
-    let mut plaintext = wire[header_len..header_len + plaintext_len].to_vec();
+    dst[..plaintext_len].copy_from_slice(&wire[header_len..header_len + plaintext_len]);
     let tag = Tag::from_slice(&wire[header_len + plaintext_len..payload_end]);
     aead.decrypt_in_place_detached(
         Nonce::from_slice(&nonce),
         &wire[..header_len],
-        &mut plaintext,
+        &mut dst[..plaintext_len],
         tag,
     )
     .map_err(|error| format!("obfs: auth: {error}"))?;
-    dst[..plaintext_len].copy_from_slice(&plaintext);
     Ok(plaintext_len)
 }
 
