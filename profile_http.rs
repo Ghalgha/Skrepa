@@ -18,13 +18,13 @@ fn error_response(status: StatusCode, message: &str) -> Response<Body> {
         .status(status)
         .header(header::CONTENT_TYPE, "text/plain; charset=utf-8")
         .header("x-content-type-options", "nosniff")
-        .body(Body::from(format!("{{\\\"error\\\":\\\"{message}\\\"}}\\n")))
+        .body(Body::from(format!("{{\"error\":\"{message}\"}}\n")))
         .unwrap()
 }
 
 fn json_response(status: StatusCode, value: Value) -> Response<Body> {
     let mut body = serde_json::to_vec(&value).unwrap();
-    body.push(b'\\n');
+    body.push(b'\n');
     Response::builder()
         .status(status)
         .header(header::CONTENT_TYPE, "application/json")
