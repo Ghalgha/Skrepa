@@ -4,9 +4,8 @@ use http_body::Body as HttpBody;
 use axum::http::{Method, Request, Response, StatusCode, header};
 use axum::extract::ConnectInfo;
 use std::net::SocketAddr;
-use axum::response::IntoResponse;
 use axum::routing::any;
-use axum::{Json, Router};
+use axum::Router;
 use serde_json::{Value, json};
 use std::collections::HashMap;
 use std::time::{Duration, Instant};
@@ -19,14 +18,26 @@ fn error_response(status: StatusCode, message: &str) -> Response<Body> {
         .status(status)
         .header(header::CONTENT_TYPE, "text/plain; charset=utf-8")
         .header("x-content-type-options", "nosniff")
-        .body(Body::from(format!("{{\"error\":\"{message}\"}}\\n")))
+        .body(Body::from(format!("{{\\\"error\\\":\\\"{message}\\\"}}\\n")))
         .unwrap()
 }
 
 fn json_response(status: StatusCode, value: Value) -> Response<Body> {
-    let mut response = (status, Json(value)).into_response();
-    response.headers_mut().insert(header::CONTENT_TYPE, header::HeaderValue::from_static("application/json"));
-    response
+    let mut body = serde_json::to_vec(&value).unwrap();
+    body.push(b'\\n');
+    Response::builder()
+        .status(status)
+        .header(header::CONTENT_TYPE, "application/json")
+        .body(Body::from(body))
+        .unwrap()
+}
+
+fn json_response_without_newline(status: StatusCode, value: Value) -> Response<Body> {
+    Response::builder()
+        .status(status)
+        .header(header::CONTENT_TYPE, "application/json")
+        .body(Body::from(serde_json::to_vec(&value).unwrap()))
+        .unwrap()
 }
 
 fn split_request(request: Request<Body>) -> (Method, Option<String>, Option<String>, String, Body) {
@@ -137,14 +148,14 @@ fn authenticate(form: &HashMap<String, String>, action: &str) -> Option<(String,
     let proof = form.get("proof")?;
     let db = server_runtime::runtime().db.lock().unwrap();
     profile_api::authenticate_profile_request(
-        &db, action, device_id, nonce, key_id, proof, Instant::now(),
+        &db, action, device_id, nonce, key_id, proof,
     )
 }
 
 async fn handle_status(request: Request<Body>) -> Response<Body> {
     let (method, query, content_type, _remote, body) = split_request(request);
     if method != Method::POST {
-        return json_response(StatusCode::METHOD_NOT_ALLOWED, json!({"error":"Method not allowed"}));
+        return error_response(StatusCode::METHOD_NOT_ALLOWED, "Method not allowed");
     }
     let form = parse_form(body, query, content_type).await.unwrap_or_default();
     let Some((password, device_id)) = authenticate(&form, "status") else {
@@ -152,10 +163,10 @@ async fn handle_status(request: Request<Body>) -> Response<Body> {
     };
     let db = server_runtime::runtime().db.lock().unwrap();
     let Some(Some(entry)) = db.passwords.get(&password) else {
-        return json_response(StatusCode::UNAUTHORIZED, json!({"error":"Unauthorized"}));
+        return error_response(StatusCode::UNAUTHORIZED, "Unauthorized");
     };
     if server_db::is_password_expired(Some(entry), server_db::unix_now()) || entry.is_deactivated {
-        return json_response(StatusCode::UNAUTHORIZED, json!({"error":"Unauthorized"}));
+        return error_response(StatusCode::UNAUTHORIZED, "Unauthorized");
     }
     let active_ids: Vec<String> = server_runtime::runtime().active_devices.lock().unwrap()
         .iter().filter(|(_, count)| **count > 0).map(|(id, _)| id.clone()).collect();
@@ -173,18 +184,18 @@ async fn handle_status(request: Request<Body>) -> Response<Body> {
 async fn handle_unbind(request: Request<Body>) -> Response<Body> {
     let (method, query, content_type, _remote, body) = split_request(request);
     if method != Method::POST {
-        return json_response(StatusCode::METHOD_NOT_ALLOWED, json!({"error":"Method not allowed"}));
+        return error_response(StatusCode::METHOD_NOT_ALLOWED, "Method not allowed");
     }
     let form = parse_form(body, query, content_type).await.unwrap_or_default();
     let Some((password, device_id)) = authenticate(&form, "unbind") else {
-        return json_response(StatusCode::UNAUTHORIZED, json!({"error":"Unauthorized"}));
+        return error_response(StatusCode::UNAUTHORIZED, "Unauthorized");
     };
     let mut db = server_runtime::runtime().db.lock().unwrap();
     let Some(Some(entry)) = db.passwords.get(&password) else {
-        return json_response(StatusCode::UNAUTHORIZED, json!({"error":"Unauthorized"}));
+        return error_response(StatusCode::UNAUTHORIZED, "Unauthorized");
     };
     if server_db::is_password_expired(Some(entry), server_db::unix_now()) || entry.is_deactivated {
-        return json_response(StatusCode::UNAUTHORIZED, json!({"error":"Unauthorized"}));
+        return error_response(StatusCode::UNAUTHORIZED, "Unauthorized");
     }
     credential_connections::disconnect_credential_device_connections(&password, &device_id);
     let removed = profile_api::unbind_devices(&mut db, &password, &device_id);
@@ -194,7 +205,7 @@ async fn handle_unbind(request: Request<Body>) -> Response<Body> {
         }
     }
     let _ = server_runtime::save_db_locked(&db);
-    json_response(StatusCode::OK, json!({"success":true}))
+    json_response_without_newline(StatusCode::OK, json!({"success":true}))
 }
 
 pub fn register_profile_api_routes() -> Router {

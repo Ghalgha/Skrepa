@@ -90,7 +90,7 @@ pub fn profile_proof(password: &str, action: &str, device_id: &str, nonce: &str)
 
 /// Validates and consumes a one-time challenge after the password proof succeeds.
 pub fn authenticate_profile_request(
-    db: &Database, action: &str, device_id: &str, nonce: &str, key_id: &str, proof_hex: &str, now: Instant,
+    db: &Database, action: &str, device_id: &str, nonce: &str, key_id: &str, proof_hex: &str,
 ) -> Option<(String, String)> {
     if device_id.is_empty() || nonce.is_empty() || key_id.is_empty() { return None; }
     let proof = hex::decode(proof_hex).ok()?;
@@ -109,6 +109,7 @@ pub fn authenticate_profile_request(
         return None;
     }
     let matched = matched?;
+    let now = Instant::now();
     let mut state = state().lock().unwrap();
     let expiry = state.items.get(nonce).copied()?;
     if expiry <= now { state.items.remove(nonce); return None; }
