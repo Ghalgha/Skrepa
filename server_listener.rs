@@ -2,7 +2,8 @@ use std::collections::HashMap;
 use std::io;
 use std::net::{SocketAddr, UdpSocket};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
-use std::sync::{Arc, Mutex, Weak, mpsc};
+use std::sync::{Arc, Mutex, OnceLock, Weak, mpsc};
+use std::ops::Deref;
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
@@ -10,8 +11,43 @@ use crate::credential_connections::CredentialConnection;
 use crate::server_obfs::WrapPacketSession;
 use crate::wrap_key_store::WrapKeyStore;
 
+static WRAP_PACKET_POOL: OnceLock<Mutex<Vec<Vec<u8>>>> = OnceLock::new();
+
+struct PooledPacket(Vec<u8>);
+
+impl PooledPacket {
+    fn receive_buffer() -> Vec<u8> {
+        let mut buffer = WRAP_PACKET_POOL
+            .get_or_init(|| Mutex::new(Vec::new()))
+            .lock().unwrap()
+            .pop().unwrap_or_default();
+        if buffer.capacity() < 8192 {
+            buffer.reserve(8192 - buffer.capacity());
+        }
+        buffer.resize(8192, 0);
+        buffer
+    }
+}
+
+impl Deref for PooledPacket {
+    type Target = [u8];
+    fn deref(&self) -> &Self::Target { &self.0 }
+}
+
+impl Drop for PooledPacket {
+    fn drop(&mut self) {
+        self.0.clear();
+        let mut pool = WRAP_PACKET_POOL
+            .get_or_init(|| Mutex::new(Vec::new()))
+            .lock().unwrap();
+        if pool.len() < 256 {
+            pool.push(std::mem::take(&mut self.0));
+        }
+    }
+}
+
 enum IncomingMessage {
-    Packet(Vec<u8>),
+    Packet(PooledPacket),
     NetworkError(io::ErrorKind, String),
     DeadlineChanged,
 }
@@ -204,14 +240,14 @@ impl crate::server_connections::PacketConnection for WrappedPacketConnection {
                             if crate::server_obfs::is_wrapped_rtp_packet(&packet) {
                                 crate::server_netdiag::server_diag()
                                     .note_auth_failure(&self.listener, &self.remote.to_string());
-                                if self.auth_log.compare_exchange(
-                                    false, true, Ordering::AcqRel, Ordering::Acquire,
-                                ).is_ok() {
-                                    crate::server_log!(
-                                        "[WRAP] Отказ: RTP AEAD auth failed from {} (keys={})",
-                                        self.remote, self.keys.count()
-                                    );
-                                }
+                            }
+                            if self.auth_log.compare_exchange(
+                                false, true, Ordering::AcqRel, Ordering::Acquire,
+                            ).is_ok() {
+                                crate::server_log!(
+                                    "[WRAP] Отказ: RTP AEAD auth failed from {} (keys={})",
+                                    self.remote, self.keys.count()
+                                );
                             }
                         }
                     }
@@ -354,7 +390,7 @@ impl WrappedUdpListener {
         let thread = thread::Builder::new()
             .name(format!("wrapped-udp-{name}"))
             .spawn(move || {
-                let mut wire = vec![0u8; 8192];
+                let mut wire = PooledPacket::receive_buffer();
 
                 loop {
                     if !thread_accepting.load(Ordering::Acquire)
@@ -388,7 +424,8 @@ impl WrappedUdpListener {
                     if count >= 0x10000 {
                         continue;
                     }
-                    let packet = wire[..count].to_vec();
+                    wire.truncate(count);
+                    let packet = PooledPacket(std::mem::replace(&mut wire, PooledPacket::receive_buffer()));
 
                     let existing = thread_peers.lock().unwrap().get(&remote).cloned();
                     if let Some(peer) = existing {
@@ -519,5 +556,54 @@ impl WrappedUdpListener {
 impl Drop for WrappedUdpListener {
     fn drop(&mut self) {
         self.close();
+    }
+}
+
+
+#[cfg(test)]
+mod wrapped_udp_listener_tests {
+    use super::*;
+    use crate::obfs::{new_obfs_config, new_obfs_state, unwrap_packet, wrap_packet};
+    use crate::server_connections::PacketConnection;
+    use crate::wrap::derive_wrap_key;
+
+    #[test]
+    fn udp_listener_round_trip_honors_the_write_destination() {
+        let keys = Box::leak(Box::new(WrapKeyStore::new()));
+        keys.set_passwords("listener-integration", &[]).unwrap();
+        let mut listener = WrappedUdpListener::bind(
+            "test",
+            "127.0.0.1:0".parse().unwrap(),
+            keys,
+        ).unwrap();
+
+        let source = UdpSocket::bind("127.0.0.1:0").unwrap();
+        let destination = UdpSocket::bind("127.0.0.1:0").unwrap();
+        source.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
+        destination.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
+
+        let key = derive_wrap_key("listener-integration").unwrap();
+        let config = new_obfs_config("audio").unwrap();
+        let mut client_state = new_obfs_state().unwrap();
+        let first = wrap_packet(&key, b"client-packet", &config, &mut client_state).unwrap();
+        source.send_to(&first, listener.local_addr().unwrap()).unwrap();
+
+        let (connection, remote) = listener.accept().unwrap();
+        assert_eq!(remote, source.local_addr().unwrap());
+        let mut plain = [0u8; 2048];
+        let (size, packet_remote) = connection.read_from(&mut plain).unwrap();
+        assert_eq!(packet_remote, remote);
+        assert_eq!(&plain[..size], b"client-packet");
+
+        connection.write_to(b"server-reply", destination.local_addr().unwrap()).unwrap();
+        let mut wire = [0u8; 2048];
+        let (count, sender) = destination.recv_from(&mut wire).unwrap();
+        assert_eq!(sender, listener.local_addr().unwrap());
+        let mut decoded = [0u8; 2048];
+        let decoded_size = unwrap_packet(&key, &wire[..count], &mut decoded).unwrap();
+        assert_eq!(&decoded[..decoded_size], b"server-reply");
+
+        connection.close();
+        listener.close();
     }
 }
