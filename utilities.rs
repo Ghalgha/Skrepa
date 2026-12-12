@@ -93,7 +93,18 @@ pub fn command_exists(name: &str) -> bool {
         return is_executable(candidate);
     }
     let path = std::env::var_os("PATH").unwrap_or_default();
-    std::env::split_paths(&path).any(|directory| is_executable(&directory.join(name)))
+    for directory in std::env::split_paths(&path) {
+        let candidate = directory.join(name);
+        if is_executable(&candidate) {
+            // Go exec.LookPath rejects executables found through "." or an
+            // empty PATH entry with ErrDot.
+            if directory.as_os_str().is_empty() || directory == std::path::Path::new(".") {
+                return false;
+            }
+            return true;
+        }
+    }
+    false
 }
 
 #[cfg(unix)]
