@@ -243,6 +243,23 @@ pub fn handle_conn_raw(
     crate::server_log!(
         "[RAW] Сессия {device_id} зарегистрирована (ip={assigned_ip}, getConf={is_get_conf})"
     );
+    struct SessionLog {
+        device_id: String,
+        assigned_ip: String,
+    }
+    impl Drop for SessionLog {
+        fn drop(&mut self) {
+            crate::server_log!(
+                "[RAW] Сессия {} (ip={}) завершена",
+                self.device_id,
+                self.assigned_ip
+            );
+        }
+    }
+    let _session_log = SessionLog {
+        device_id: device_id.to_owned(),
+        assigned_ip: assigned_ip.clone(),
+    };
     server_runtime::track_active_device(device_id);
     struct DeviceRegistration(String);
     impl Drop for DeviceRegistration {
@@ -293,13 +310,15 @@ pub fn handle_conn_raw(
 
         TOTAL_BYTES_FROM_CLIENT.fetch_add(count as i64, Ordering::Relaxed);
         server_runtime::add_raw_uplink_bytes(device_id, count as i64);
-        if router.write_uplink(&buffer[..count]).is_err() {
+        if let Err(error) = router.write_uplink(&buffer[..count]) {
             if router
                 .uplink_error_logged
                 .compare_exchange(0, 1, Ordering::Relaxed, Ordering::Relaxed)
                 .is_ok()
             {
-                crate::server_log!("[RAW] Ошибка записи в TUN (ip={assigned_ip})");
+                crate::server_log!(
+                    "[RAW] Ошибка записи в TUN (ip={assigned_ip}): {error}"
+                );
             }
         } else if router
             .first_uplink
