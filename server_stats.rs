@@ -203,7 +203,9 @@ pub async fn stats_loop(
             save_ticks += 1;
             if save_ticks >= 6 {
                 save_ticks = 0;
-                let _ = crate::server_runtime::save_db_locked(&db);
+                if let Err(error) = crate::server_runtime::save_db_locked(&db) {
+                    crate::server_log!("[DB] Ошибка атомарного сохранения: {error}");
+                }
             }
             (db.passwords.len(), db.devices.len())
         };
