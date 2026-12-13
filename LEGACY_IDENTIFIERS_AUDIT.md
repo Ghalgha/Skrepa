@@ -4,9 +4,9 @@
 
 - Репозиторий: `Ghalgha/rdtt`.
 - Ветка: `main`.
-- Проверено по текущему состоянию ветки `main`, commit `03d4e241b30866b61fec718a33091e450866794fd5902cc0ff0d472e5c191168`.
+- Проверено по состоянию ветки `main`, commit `d3708f8e4cd95e166ee9b744bc84602d370a042dd04fc0fa08b215db67e8a5d6`.
 - Поиск: регистронезависимый, включая варианты `qwdtt`, `qWDTT`, `QWDTT`.
-- По прежнему списку проверено содержимое 60 файлов; `wdtt` или `qwdtt` найдено в 43 из них. 17 файлов без совпадений удалены из списка.
+- Повторно проверено содержимое всех файлов, ранее внесённых в список. Из перечня `wdtt` удалены 15 файлов, в которых совпадений больше нет; осталось 28 файлов. Из перечня `qwdtt` удалены 7 файлов без этого идентификатора; осталось 16 файлов.
 - Бинарные ресурсы (изображения, шрифты, JAR и другие бинарные файлы) не проверялись. Пути файлов в текущем дереве проверялись отдельно; Kotlin-файлы указаны по их актуальным путям.
 
 ## Найденные совпадения
@@ -16,10 +16,6 @@
 | Файл | Совпадение в текущем файле |
 |---|---:|
 | `app/src/main/AndroidManifest.xml` | есть |
-| `app/src/main/res/xml/shortcuts.xml` | есть |
-| `app/src/main/java/dev/skrp/client/MainActivity.kt` | есть |
-| `app/src/main/java/dev/skrp/client/TunnelWidgetProvider.kt` | есть |
-| `app/src/main/java/dev/skrp/client/NotificationHelper.kt` | есть |
 
 ### Android: импорт, экспорт, интерфейс и служебная логика
 
@@ -29,7 +25,6 @@
 | `app/src/main/java/dev/skrp/client/settings/BypassShare.kt` | есть |
 | `app/src/main/java/dev/skrp/client/tunnel/TunnelService.kt` | есть |
 | `app/src/main/java/dev/skrp/client/ui/admin/AdminTab.kt` | есть |
-| `app/src/main/java/dev/skrp/client/ui/exceptions/ExceptionsTab.kt` | есть |
 | `app/src/main/java/dev/skrp/client/ui/profiles/ExportProfileSheet.kt` | есть |
 | `app/src/main/java/dev/skrp/client/ui/profiles/ProfilesTab.kt` | есть |
 | `app/src/main/java/dev/skrp/client/vk/VkApiJoin.kt` | есть |
@@ -41,8 +36,6 @@
 |---|---:|
 | `bot_links.rs` | есть |
 | `bypass_share.rs` | есть |
-| `client_main.rs` | есть |
-| `server_bot.rs` | есть |
 | `server_netdiag.rs` | есть |
 | `subscription_import.rs` | есть |
 | `vk_api_join.rs` | есть |
@@ -103,26 +96,16 @@
 
 | Файл | Совпадение в текущем файле |
 |---|---:|
-| `app/src/main/java/dev/skrp/client/MainActivity.kt` | есть |
 | `app/src/main/java/dev/skrp/client/NotificationHelper.kt` | есть |
-| `app/src/main/java/dev/skrp/client/TunnelWidgetProvider.kt` | есть |
 | `app/src/main/java/dev/skrp/client/security/SecureStringStore.kt` | есть |
 | `app/src/main/java/dev/skrp/client/profiles/SubscriptionImport.kt` | есть |
 | `app/src/main/java/dev/skrp/client/settings/BypassShare.kt` | есть |
-| `app/src/main/java/dev/skrp/client/tunnel/TunFdBridge.kt` | есть |
 | `app/src/main/java/dev/skrp/client/tunnel/TunnelManager.kt` | есть |
-| `app/src/main/java/dev/skrp/client/tunnel/TunnelService.kt` | есть |
-| `app/src/main/java/dev/skrp/client/tunnel/WireGuardHelper.kt` | есть |
 | `app/src/main/java/dev/skrp/client/ui/admin/AdminTab.kt` | есть |
 | `app/src/main/java/dev/skrp/client/ui/deploy/DeployTab.kt` | есть |
-| `app/src/main/java/dev/skrp/client/ui/exceptions/ExceptionsTab.kt` | есть |
 | `app/src/main/java/dev/skrp/client/ui/profiles/ExportProfileSheet.kt` | есть |
 | `app/src/main/java/dev/skrp/client/ui/profiles/ProfilesTab.kt` | есть |
-| `app/src/main/java/dev/skrp/client/vk/CaptchaWebViewManager.kt` | есть |
-| `app/src/main/java/dev/skrp/client/vk/ManlCaptchaWebViewManager.kt` | есть |
 | `app/src/main/java/dev/skrp/client/vk/VkApiJoin.kt` | есть |
-| `app/src/main/java/dev/skrp/client/vk/VkAuthWebViewManager.kt` | есть |
-| `app/src/main/java/dev/skrp/client/vk/VkCallHashGenerator.kt` | есть |
 | `app/src/main/assets/deploy.sh` | есть |
 
 Список выше очищен по фактическому содержимому каждого перечисленного файла в текущем `main`. Старые номера строк не приводятся как актуальные: после предыдущих переименований они могли измениться.
@@ -135,13 +118,10 @@
 | `bypass_share.rs` | есть |
 | `client_main.rs` | есть |
 | `deploy_helpers.rs` | есть |
-| `errhint.rs` | есть |
 | `go_client/netdiag_test.go` | есть |
-| `go_client/turn_endpoint_test.go` | есть |
 | `nat.rs` | есть |
 | `profile_api.rs` | есть |
 | `server/netdiag_test.go` | есть |
-| `server_bot.rs` | есть |
 | `server_core.rs` | есть |
 | `server_main.rs` | есть |
 | `server_netdiag.rs` | есть |
