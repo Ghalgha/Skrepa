@@ -59,6 +59,8 @@ wdtt://<server_ip>:<dtls_port>:<wg_port>:<local_port>:<password>:<vk_hash>
 
 Это не JSON-подписка: корневой объект описывает один профиль, а не массив profiles или servers.
 
+`PeerAddress.ensurePort()` в исходнике и переносе сначала проверяет наличие порта, затем либо возвращает строку без изменений, либо дописывает `:<defaultPort>`. Проверка не является полноценным разбором IP-адреса: для не заключённого в квадратные скобки IPv6 последний сегмент, состоящий из цифр, может быть ошибочно принят за порт; если последний сегмент нечисловой, порт дописывается без квадратных скобок. Поэтому корректная обработка IPv6 через этот helper требует уже заключённого в `[]` адреса. Реализация helper одинакова в проверенных исходной и целевой версиях.
+
 ### 2.2. Android: административная карточка — AdminTab.kt
 
 При просмотре пароля генерируются две ссылки.
@@ -234,7 +236,7 @@ ML Kit возвращает barcode.rawValue. Эта строка передаё
 - проверка префикса выполняется до разбора;
 - qwdtt:config заменяется на qwdtt://config;
 - name по умолчанию — QR Профиль;
-- peer обязателен;
+- параметр peer обязателен по наличию, но пустое значение не отклоняется этим URI-парсером;
 - hashes необязателен;
 - workers по умолчанию 9;
 - port по умолчанию 9000;
@@ -279,7 +281,7 @@ ML Kit возвращает barcode.rawValue. Эта строка передаё
 | Параметр | Обязательность / поведение |
 |---|---|
 | name | необязателен, по умолчанию QR Профиль |
-| peer | обязателен |
+| peer | параметр должен присутствовать; пустое значение само по себе не отклоняется |
 | dtls_port | необязателен; при наличии передаётся в PeerAddress.ensurePort |
 | server_port | запасной алиас для dtls_port |
 | hashes | необязателен, по умолчанию пусто |
@@ -453,18 +455,23 @@ Go/Rust bot и Android AdminTab могут добавлять dk, raw, direct.
 ### 9.2. Разбор
 
 - Kotlin использует Android Uri.getQueryParameter().
-- Rust использует url::form_urlencoded::parse(), предварительно заменяя буквальный + на %2B, чтобы сохранить плюс как символ.
+- Rust использует url::form_urlencoded::parse(), предварительно заменяя каждый буквальный + на %2B, чтобы сохранить плюс как символ.
+- Android Uri.getQueryParameter() на поддерживаемых современных версиях Android декодирует + как пробел; это прямо указано в API reference (до Jelly Bean поведение было иным).
 - Дубликаты параметров не проверяются явно; реализация берёт первое найденное значение в Rust и первое значение Android API.
 - Неизвестные параметры игнорируются.
 - Обязательность фактически проверяется только для peer.
 - Нет явной проверки, что authority/host равен config; префиксная проверка строки допускает URI, начинающиеся с qwdtt://config..., даже если authority имеет продолжение.
 - Замена qwdtt:config выполняется строковой заменой, а не структурной нормализацией URI.
 
-### 9.3. Риск пробела и плюса
+### 9.3. Подтверждённое расхождение при пробеле и плюсе
 
-Генераторы кодируют пробел как +. Rust URI-парсер специально сохраняет буквальный плюс, предварительно заменяя его на %2B. Android Uri.getQueryParameter использует Android URI decoding, а не Java URLDecoder; поэтому поведение + должно быть закреплено прямым тестом на Android. До такого теста нельзя утверждать, что пробелы в name/password round-trip идентичны между всеми генераторами и парсерами.
+Kotlin URLEncoder и Go url.QueryEscape кодируют пробел как +, а буквальный плюс — как %2B. Android Uri.getQueryParameter() декодирует + как пробел, а %2B — как буквальный плюс. Поэтому Android-парсеры различают эти два случая на поддерживаемых современных версиях Android.
 
-Это отдельный тестовый пробел, а не разрешение менять кодирование.
+Rust parse_config_uri() перед вызовом form_urlencoded::parse() заменяет все буквальные + в query на %2B. В результате ссылка с пробелом, сгенерированным Kotlin/Go/Rust-серверным генератором как +, в Rust-парсере возвращает буквальный плюс вместо пробела. Значение с %2B также возвращает плюс. Это подтверждённое расхождение Rust-парсера с Android и с обычным form-декодированием, а не только пробел тестового покрытия.
+
+Это наблюдение относится к отдельному Rust-модулю subscription_import.rs; Kotlin UI использует Android-парсеры. Исправление кодирования/декодирования не выполнялось.
+
+Семантика Android подтверждена официальной документацией: https://developer.android.com/reference/android/net/Uri#getQueryParameter(java.lang.String).
 
 ---
 
@@ -547,8 +554,9 @@ Go/Rust bot и Android AdminTab могут добавлять dk, raw, direct.
 | 14 | ACTION_VIEW URI трактуется как файл | Подтверждено | прямой внешний URI не маршрутизируется в текстовый parser |
 | 15 | Расширение файла изменено .qwdtt → .skrepa | Подтверждено | старые file-association filters не сохраняют прежнее расширение |
 | 16 | qwdtt parser не проверяет authority config структурно | Подтверждено | допускает более широкий префикс, чем заявленный формат |
-| 17 | Нет зафиксированного теста round-trip для пробела/плюса между генераторами и Android Uri | Подтверждено как пробел тестового покрытия | поведение специальных символов не закреплено сквозным тестом |
+| 17 | Rust parse_config_uri() заменяет + на %2B до form-декодирования | Подтверждено | пробел, закодированный генераторами как +, становится буквальным плюсом; это отличается от Android Uri.getQueryParameter() |
 | 18 | Legacy generator не валидирует три порта | Подтверждено | может сформировать синтаксически некорректную ссылку |
+| 19 | PeerAddress.ensurePort() некорректно определяет наличие порта у не заключённого в [] IPv6 и не обрамляет IPv6 при добавлении порта | Подтверждено в исходнике и переносе | может сохранить IPv6 без требуемого порта либо сформировать некорректный peer в ссылке экспорта/импорта |
 
 ---
 
@@ -629,6 +637,7 @@ ProfilesTab.kt получает текст из файла, буфера и QR-�
 | qwdtt://config с password вместо pass | SubscriptionImport URI |
 | qwdtt://config с dtls_port/server_port | первый parser принимает ссылку, дополнительные параметры не применяются |
 | qwdtt://config с raw/direct | параметры игнорируются парсерами профиля |
+| qwdtt://config с пробелом в name/password (знак + после кодирования) | Android возвращает пробел; Rust subscription_import возвращает буквальный + |
 | qwdtt:config | нормализация и SubscriptionImport URI |
 | wdtt:// с шестью сегментами | fallback ProfilesTab |
 | wdtt:// с двоеточием в хеше | хвост хеша соединяется обратно |
@@ -653,6 +662,8 @@ ProfilesTab.kt получает текст из файла, буфера и QR-�
 - app/src/main/AndroidManifest.xml
 - app/src/main/java/com/wdtt/client/MainActivity.kt
 - app/src/main/java/com/wdtt/client/profiles/SubscriptionImport.kt
+- app/src/main/java/com/wdtt/client/profiles/ProfilesStore.kt (модель ConnectionProfile и поля импортируемого профиля)
+- app/src/main/java/com/wdtt/client/network/PeerAddress.kt (логика добавления/распознавания порта)
 - app/src/main/java/com/wdtt/client/ui/profiles/ProfilesTab.kt
 - app/src/main/java/com/wdtt/client/ui/profiles/ExportProfileSheet.kt
 - app/src/main/java/com/wdtt/client/ui/admin/AdminTab.kt
@@ -663,6 +674,8 @@ ProfilesTab.kt получает текст из файла, буфера и QR-�
 - app/src/main/AndroidManifest.xml
 - app/src/main/java/dev/skrp/client/MainActivity.kt
 - app/src/main/java/dev/skrp/client/profiles/SubscriptionImport.kt
+- app/src/main/java/dev/skrp/client/profiles/ProfilesStore.kt (модель ConnectionProfile и поля импортируемого профиля)
+- app/src/main/java/dev/skrp/client/network/PeerAddress.kt (логика добавления/распознавания порта)
 - app/src/main/java/dev/skrp/client/ui/profiles/ProfilesTab.kt
 - app/src/main/java/dev/skrp/client/ui/profiles/ExportProfileSheet.kt
 - app/src/main/java/dev/skrp/client/ui/admin/AdminTab.kt
