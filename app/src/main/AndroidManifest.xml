@@ -40,7 +40,7 @@
             <intent-filter>
                 <action android:name="android.service.quicksettings.action.QS_TILE_PREFERENCES" />
             </intent-filter>
-            <!-- Открытие .qwdtt файлов -->
+            <!-- Открытие .skrepa файлов -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -49,7 +49,7 @@
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
-                <data android:scheme="file" android:host="*" android:pathPattern=".*\\.qwdtt" />
+                <data android:scheme="file" android:host="*" android:pathPattern=".*\\.skrepa" />
             </intent-filter>
             <!-- Открытие .conf файлов -->
             <intent-filter>

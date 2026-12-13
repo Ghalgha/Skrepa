@@ -12,7 +12,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 
 object NotificationHelper {
-    const val TUNNEL_CHANNEL_ID = "wdtt_tunnel_v5"
+    const val TUNNEL_CHANNEL_ID = "skrepa_tunnel_v1"
 
     fun hasPostNotificationsPermission(context: Context): Boolean {
         if (Build.VERSION.SDK_INT < 33) return true

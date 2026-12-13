@@ -915,7 +915,7 @@ object TunnelManager {
                             )
                             updateLog(
                                 "wrap_timeout_hint",
-                                "[ПОДСКАЗКА] Проверьте пароль профиля, IP/порт сервера и что wdtt-server запущен. " +
+                                "[ПОДСКАЗКА] Проверьте пароль профиля, IP/порт сервера и что skrepa-server запущен. " +
                                     "Если VK режет UDP — попробуйте другую сеть или меньше потоков.",
                                 50,
                                 true
@@ -2240,7 +2240,7 @@ object TunnelManager {
 
     private fun wrapHandshakeWaitMessage(count: Int): String =
         "[WRAP] Handshake не подтвердился ($count). " +
-            "Возможно: неверный пароль, сервер недоступен, UDP режет оператор или wdtt-server не запущен"
+            "Возможно: неверный пароль, сервер недоступен, UDP режет оператор или skrepa-server не запущен"
 
     /** Длинные токены/креды в тексте ошибок Go не пишем в logcat. */
     private val LONG_SECRET = Regex("""[A-Za-z0-9_$+/=-]{32,}""")
@@ -2305,13 +2305,13 @@ object TunnelManager {
         if (isBenignSocksIpv6Noise(line)) return null
         return when {
             lower.contains("wrap_auth_timeout") || lower.contains("dtls timeout") ->
-                "Сервер не ответил на WRAP/DTLS — проверьте пароль профиля, IP/порт VPS и что wdtt-server запущен"
+                "Сервер не ответил на WRAP/DTLS — проверьте пароль профиля, IP/порт VPS и что skrepa-server запущен"
             lower.contains("context canceled") ->
                 "Соединение прервано до handshake — часто сервер недоступен, UDP режет оператор или сменилась сеть"
             lower.contains("connection refused") ->
-                "Сервер отклонил подключение — проверьте IP, порт DTLS и что wdtt-server запущен на VPS"
+                "Сервер отклонил подключение — проверьте IP, порт DTLS и что skrepa-server запущен на VPS"
             lower.contains("connection reset") ->
-                "Сервер сбросил соединение — возможен неверный пароль WRAP или перезапуск wdtt-server"
+                "Сервер сбросил соединение — возможен неверный пароль WRAP или перезапуск skrepa-server"
             lower.contains("no route") || lower.contains("network is unreachable") ->
                 "Нет маршрута до сервера — проверьте интернет; отключите другие VPN/прокси"
             lower.contains("lookup") || lower.contains("no such host") ->
