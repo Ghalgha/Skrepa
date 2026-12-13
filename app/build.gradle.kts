@@ -15,7 +15,7 @@ android {
         ?.ifEmpty { null }
         ?: listOf("arm64-v8a", "armeabi-v7a", "x86_64")
 
-    namespace = "dev.skrp.client"   
+    namespace = "com.wdtt.client"   
     compileSdk = 35
     
     defaultConfig {
