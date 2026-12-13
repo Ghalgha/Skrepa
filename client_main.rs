@@ -705,7 +705,7 @@ where
 pub fn client_wrap_key_id(password: &str) -> String {
     use sha2::{Digest, Sha256};
     let mut hash = Sha256::new();
-    hash.update(b"SKREPA-WRAP-ID-v1\0");
+    hash.update(b"WDTT-WRAP-ID-v1\0");
     hash.update(password.as_bytes());
     hex::encode(&hash.finalize()[..8])
 }

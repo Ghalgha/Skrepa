@@ -69,7 +69,7 @@ pub fn create_profile_challenge(remote_addr: &str, now: Instant) -> Result<Strin
 
 pub fn profile_key_id(password: &str) -> String {
     let mut hash = Sha256::new();
-    hash.update(b"SKREPA-PROFILE-ID-v1\0");
+    hash.update(b"WDTT-PROFILE-ID-v1\0");
     hash.update(crate::server_db::decode_go_string_bytes(password));
     hex::encode(hash.finalize())
 }
