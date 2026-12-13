@@ -166,7 +166,7 @@ fun ExportProfileSheet(
 
                 Button(
                     onClick = {
-                        createDocumentLauncher.launch("\${profile.name}.conf")
+                        createDocumentLauncher.launch("${profile.name}.conf")
                     },
                     modifier = Modifier.weight(1f).height(50.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
