@@ -1,14 +1,17 @@
-package dev.skrp.client
+package dev.skrp.client.profiles.links
+
 import android.util.Base64
+import dev.skrp.client.ConnectionProfile
 import org.json.JSONObject
 import java.security.MessageDigest
 import java.security.SecureRandom
+import java.util.UUID
 import javax.crypto.Cipher
 import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.SecretKeySpec
 
-/** Versioned encrypted profile links, separate from qwdtt/wdtt compatibility formats. */
-object ProfileLinkCodec {
+/** Versioned encrypted Skrepa profile links. */
+object SkrepaLink {
     private const val SCHEME_PREFIX = "skrepa://"
     private const val FORMAT_VERSION = 1
     private const val KEY_SEED = "skrepa-profile-link-key-v1"
@@ -56,7 +59,7 @@ object ProfileLinkCodec {
             val diagKey = json.getString("diagKey")
             if (name.isBlank() || peer.isBlank() || workers <= 0 || port !in 1..65535) return null
             ConnectionProfile(
-                id = java.util.UUID.randomUUID().toString(), name = name, peer = peer,
+                id = UUID.randomUUID().toString(), name = name, peer = peer,
                 vkHashes = hashes, workersPerHash = workers, listenPort = port,
                 password = password, useGlobalHashes = hashes.isBlank(), diagKey = diagKey
             )

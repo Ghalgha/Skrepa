@@ -1,13 +1,14 @@
 package dev.skrp.client
 
+import dev.skrp.client.profiles.links.ConnectionDispatcher
+
 /**
  * Selects the profile or subscription parser while keeping transport-specific
  * import behavior separate from the payload formats.
  */
 object ProfileImportCoordinator {
-
     fun parseTextPayload(rawText: String): ParsedRemoteSubscription? {
-        val primaryUriProfile = ProfileConfigImport.parsePrimaryUriPayload(rawText)
+        val primaryUriProfile = ConnectionDispatcher.parsePrimaryUriPayload(rawText)
         if (primaryUriProfile != null) {
             return ParsedRemoteSubscription(
                 profiles = listOf(primaryUriProfile),
@@ -18,7 +19,9 @@ object ProfileImportCoordinator {
         val subscription = SubscriptionImport.parseSubscriptionDocument(rawText)
         if (subscription != null) return subscription
 
-        val singleProfile = ProfileConfigImport.parseSingleProfile(rawText) ?: return null
+        val singleProfile = ConnectionDispatcher.parseSingleProfileUri(rawText)
+            ?: ProfileConfigImport.parseSingleProfile(rawText)
+            ?: return null
         return ParsedRemoteSubscription(
             profiles = listOf(singleProfile),
             subscriptionName = singleProfile.name
@@ -27,10 +30,10 @@ object ProfileImportCoordinator {
 
     /**
      * HTTP(S) subscription bodies retain their existing contract:
-     * qwdtt URI or subscription JSON/array, but not WDTT or standalone JSON profile.
+     * qwdtt URI or subscription JSON/array, but not WDTT, Skrepa URI or standalone JSON profile.
      */
     fun parseHttpSubscriptionBody(rawText: String): ParsedRemoteSubscription? {
-        val primaryUriProfile = ProfileConfigImport.parsePrimaryQwdttUriPayload(rawText)
+        val primaryUriProfile = ConnectionDispatcher.parseHttpSubscriptionUriPayload(rawText)
         if (primaryUriProfile != null) {
             return ParsedRemoteSubscription(
                 profiles = listOf(primaryUriProfile),

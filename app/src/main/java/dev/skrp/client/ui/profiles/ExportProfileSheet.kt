@@ -30,7 +30,7 @@ import com.google.zxing.EncodeHintType
 import com.google.zxing.qrcode.QRCodeWriter
 import dev.skrp.client.ConnectionProfile
 import dev.skrp.client.PeerAddress
-import dev.skrp.client.ProfileLinkCodec
+import dev.skrp.client.profiles.links.SkrepaLink
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -48,7 +48,7 @@ fun ExportProfileSheet(
 
     val link = remember(profile, serverDtlsPort) {
         val exportPeer = PeerAddress.ensurePort(profile.peer, serverDtlsPort)
-        ProfileLinkCodec.createLink(profile.copy(peer = exportPeer))
+        SkrepaLink.createLink(profile.copy(peer = exportPeer))
     }
 
     LaunchedEffect(link) {
@@ -166,7 +166,7 @@ fun ExportProfileSheet(
 
                 Button(
                     onClick = {
-                        createDocumentLauncher.launch("${profile.name}.conf")
+                        createDocumentLauncher.launch("\${profile.name}.conf")
                     },
                     modifier = Modifier.weight(1f).height(50.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
@@ -201,4 +201,3 @@ internal fun generateQrCode(text: String, size: Int): Bitmap? {
         null
     }
 }
-
