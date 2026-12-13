@@ -30,7 +30,7 @@ object ProfileImportCoordinator {
      * qwdtt URI or subscription JSON/array, but not WDTT or standalone JSON profile.
      */
     fun parseHttpSubscriptionBody(rawText: String): ParsedRemoteSubscription? {
-        val primaryUriProfile = ProfileConfigImport.parsePrimaryUriPayload(rawText)
+        val primaryUriProfile = ProfileConfigImport.parsePrimaryQwdttUriPayload(rawText)
         if (primaryUriProfile != null) {
             return ParsedRemoteSubscription(
                 profiles = listOf(primaryUriProfile),

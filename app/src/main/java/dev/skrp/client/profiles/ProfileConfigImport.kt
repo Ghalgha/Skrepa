@@ -16,6 +16,12 @@ object ProfileConfigImport {
         if (trimmed.isEmpty()) return null
 
         ProfileLinkCodec.parseLink(trimmed)?.let { return it }
+        return parsePrimaryQwdttUriPayload(trimmed)
+    }
+
+    fun parsePrimaryQwdttUriPayload(rawText: String): ConnectionProfile? {
+        val trimmed = rawText.trim()
+        if (trimmed.isEmpty()) return null
 
         var candidate = trimmed
         if (!trimmed.startsWith("[") && !trimmed.startsWith("{") && !trimmed.startsWith("qwdtt:")) {
