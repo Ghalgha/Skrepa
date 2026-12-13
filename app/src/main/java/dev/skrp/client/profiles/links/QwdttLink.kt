@@ -9,6 +9,7 @@ import java.util.UUID
 /** Parser for the qwdtt://config profile-link format. */
 object QwdttLink : ProfileLinkParser {
     override val schemes: Set<String> = setOf("qwdtt")
+    override val acceptsSchemeLessPayloads: Boolean = true
 
     override fun parsePrimaryUriPayload(rawText: String): ConnectionProfile? {
         val trimmed = rawText.trim()

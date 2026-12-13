@@ -39,5 +39,14 @@ object ProfileLinkRegistry {
     }
 
     @Synchronized
-    internal fun snapshot(): List<ProfileLinkParser> = parsers.toList()
+    internal fun parserForScheme(scheme: String): ProfileLinkParser? {
+        val normalized = scheme.lowercase(Locale.ROOT)
+        return parsers.firstOrNull { parser ->
+            parser.schemes.any { it.lowercase(Locale.ROOT) == normalized }
+        }
+    }
+
+    @Synchronized
+    internal fun schemeLessPayloadParsers(): List<ProfileLinkParser> =
+        parsers.filter { it.acceptsSchemeLessPayloads }
 }

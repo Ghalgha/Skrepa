@@ -13,6 +13,13 @@ interface ProfileLinkParser {
     /** URI schemes owned by this parser, without the trailing colon. */
     val schemes: Set<String>
 
+    /**
+     * Whether this parser also accepts scheme-less wrapped payloads, such as
+     * Base64 text that decodes to one of its URI formats.
+     */
+    val acceptsSchemeLessPayloads: Boolean
+        get() = false
+
     fun parsePrimaryUriPayload(rawText: String): ConnectionProfile? = null
 
     fun parseSingleProfileUri(rawText: String): ConnectionProfile? = null
