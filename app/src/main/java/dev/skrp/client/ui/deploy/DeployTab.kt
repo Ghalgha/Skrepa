@@ -1177,7 +1177,7 @@ private class SSHClient(private val session: Session, private val pass: String) 
             val reader = input.bufferedReader()
             val errReader = err.bufferedReader()
             val startTime = System.currentTimeMillis()
-            val progressRegex = Regex("^WDTT_PROGRESS\\|(\\d+\\.?\\d*)\\|(.+)$")
+            val progressRegex = Regex("^SKREPA_PROGRESS\\|(\\d+\\.?\\d*)\\|(.+)$")
 
             while (!channel.isClosed || reader.ready() || errReader.ready()) {
                 if (System.currentTimeMillis() - startTime > timeout) {
@@ -1193,7 +1193,7 @@ private class SSHClient(private val session: Session, private val pass: String) 
                         if (match != null) {
                             val p = match.groupValues[1].toFloatOrNull() ?: 0f
                             DeployManager.updateProgress(p, match.groupValues[2])
-                        } else if (!line.contains("WDTT_PROGRESS")) {
+                        } else if (!line.contains("SKREPA_PROGRESS")) {
                             val clean = line.replace(Regex("\u001B\\[[;\\d]*m"), "")
                             result.appendLine(clean)
                             if (clean.contains("[✗]") || clean.contains("FAIL") ||
@@ -1311,7 +1311,7 @@ private fun File.containsBinaryToken(token: String): Boolean {
 
 private fun isUnsafeLegacyServerAsset(serverFile: File): Boolean {
     return serverFile.containsBinaryToken("/etc/wireguard") ||
-        (serverFile.containsBinaryToken("wg0") && !serverFile.containsBinaryToken("wdtt0"))
+        (serverFile.containsBinaryToken("wg0") && !serverFile.containsBinaryToken("skrepa0"))
 }
 
 // ==================== Deploy ====================
@@ -1326,9 +1326,9 @@ private suspend fun performDeploy(
     onProgress: (Float, String) -> Unit
 ): DeployResult = withContext(Dispatchers.IO) {
     var session: Session? = null
-    val adminTokenFile = File(context.cacheDir, "wdtt-admin.token")
-    val mainPasswordFile = File(context.cacheDir, "wdtt-main.password")
-    val botTokenFile = File(context.cacheDir, "wdtt-bot.token")
+    val adminTokenFile = File(context.cacheDir, "skrepa-admin.token")
+    val mainPasswordFile = File(context.cacheDir, "skrepa-main.password")
+    val botTokenFile = File(context.cacheDir, "skrepa-bot.token")
     try {
         onProgress(0.02f, "Подключение...")
         session = createSSHSession(host, user, port, sshAuth)
@@ -1354,17 +1354,17 @@ private suspend fun performDeploy(
         if (isUnsafeLegacyServerAsset(serverFile)) {
             scriptFile.delete()
             serverFile.delete()
-            DeployManager.writeError("Unsafe legacy server asset: найдено wg0 или /etc/wireguard. Нужна пересборка server под wdtt0 и /etc/wdtt.")
+            DeployManager.writeError("Unsafe legacy server asset: найдено wg0 или /etc/wireguard. Нужна пересборка server под skrepa0 и /etc/skrepa.")
             DeployManager.stopDeploy("Нужна пересборка server asset")
             return@withContext DeployResult(false)
         }
 
         onProgress(0.06f, "Загрузка на сервер...")
         ssh.upload(scriptFile, "/tmp/deploy.sh")
-        ssh.upload(serverFile, "/tmp/wdtt-server")
-        ssh.upload(adminTokenFile, "/tmp/wdtt-admin.token")
-        ssh.upload(mainPasswordFile, "/tmp/wdtt-main.password")
-        ssh.upload(botTokenFile, "/tmp/wdtt-bot.token")
+        ssh.upload(serverFile, "/tmp/skrepa-server")
+        ssh.upload(adminTokenFile, "/tmp/skrepa-admin.token")
+        ssh.upload(mainPasswordFile, "/tmp/skrepa-main.password")
+        ssh.upload(botTokenFile, "/tmp/skrepa-bot.token")
         scriptFile.delete()
         serverFile.delete()
         adminTokenFile.delete()
@@ -1372,19 +1372,19 @@ private suspend fun performDeploy(
         botTokenFile.delete()
 
         onProgress(0.08f, "Установка...")
-        val directPortEnv = if (directPort != null) "WDTT_DIRECT_PORT=$directPort " else ""
-        val rawPortEnv = if (rawPort != null) "WDTT_RAW_PORT=$rawPort " else ""
+        val directPortEnv = if (directPort != null) "SKREPA_DIRECT_PORT=$directPort " else ""
+        val rawPortEnv = if (rawPort != null) "SKREPA_RAW_PORT=$rawPort " else ""
         val output = ssh.exec(
-            rootCommand("chmod 600 /tmp/wdtt-admin.token /tmp/wdtt-main.password /tmp/wdtt-bot.token && env WDTT_ADMIN_ID=${shellQuote(adminId)} WDTT_DNS_SERVERS=${shellQuote(dnsServers)} WDTT_DTLS_PORT=$dtlsPort WDTT_WG_PORT=$wgPort WDTT_SSH_PORT=$port ${directPortEnv}${rawPortEnv}bash /tmp/deploy.sh"),
+            rootCommand("chmod 600 /tmp/skrepa-admin.token /tmp/skrepa-main.password /tmp/skrepa-bot.token && env SKREPA_ADMIN_ID=${shellQuote(adminId)} SKREPA_DNS_SERVERS=${shellQuote(dnsServers)} SKREPA_DTLS_PORT=$dtlsPort SKREPA_WG_PORT=$wgPort SKREPA_SSH_PORT=$port ${directPortEnv}${rawPortEnv}bash /tmp/deploy.sh"),
             timeout = CMD_TIMEOUT
         )
-        val certPin = Regex("WDTT_ADMIN_PIN\\|(sha256/[A-Za-z0-9+/=]+)")
+        val certPin = Regex("SKREPA_ADMIN_PIN\\|(sha256/[A-Za-z0-9+/=]+)")
             .find(output)
             ?.groupValues
             ?.getOrNull(1)
             .orEmpty()
 
-        if (output.contains("WDTT_DEPLOY_OK") && certPin.isNotBlank()) {
+        if (output.contains("SKREPA_DEPLOY_OK") && certPin.isNotBlank()) {
             DeployManager.stopDeploy("success")
             TunnelManager.addDeploySuccessLog("Деплой успешно завершен. Сервис активен.")
             return@withContext DeployResult(true, adminApiToken, certPin)
@@ -1511,20 +1511,20 @@ private suspend fun performUninstall(
         onProgress(0.15f, "Остановка сервиса...")
         ssh.exec(
             rootCommand(
-                "systemctl unmask wdtt 2>/dev/null || true; " +
-                    "systemctl stop wdtt 2>/dev/null || true; " +
-                    "systemctl disable wdtt 2>/dev/null || true; " +
-                    "rm -f /etc/systemd/system/wdtt.service; " +
+                "systemctl unmask skrepa 2>/dev/null || true; " +
+                    "systemctl stop skrepa 2>/dev/null || true; " +
+                    "systemctl disable skrepa 2>/dev/null || true; " +
+                    "rm -f /etc/systemd/system/skrepa.service; " +
                     "systemctl daemon-reload 2>/dev/null || true"
             ),
             timeout = 15000L
         )
 
         onProgress(0.30f, "Удаление через deploy.sh...")
-        ssh.exec(rootCommand("[ -f /tmp/deploy.sh ] && env WDTT_DTLS_PORT=$dtlsPort WDTT_WG_PORT=$wgPort WDTT_SSH_PORT=$port bash /tmp/deploy.sh uninstall 2>/dev/null || true"), timeout = 30000L)
+        ssh.exec(rootCommand("[ -f /tmp/deploy.sh ] && env SKREPA_DTLS_PORT=$dtlsPort SKREPA_WG_PORT=$wgPort SKREPA_SSH_PORT=$port bash /tmp/deploy.sh uninstall 2>/dev/null || true"), timeout = 30000L)
 
         onProgress(0.45f, "Удаление бинарника...")
-        ssh.exec(rootCommand("pkill -x wdtt-server 2>/dev/null || true; rm -f /usr/local/bin/wdtt-server"), timeout = 10000L)
+        ssh.exec(rootCommand("pkill -x skrepa-server 2>/dev/null || true; rm -f /usr/local/bin/skrepa-server"), timeout = 10000L)
 
         onProgress(0.60f, "Очистка firewall...")
         ssh.exec(
@@ -1532,22 +1532,22 @@ private suspend fun performUninstall(
                 "if command -v iptables >/dev/null 2>&1; then " +
                     "for i in 1 2 3 4 5; do " +
                     "for iface in $(ls /sys/class/net 2>/dev/null || true); do " +
-                    "iptables -t nat -D POSTROUTING -s 10.66.0.0/16 -o \"${'$'}iface\" -m comment --comment WDTT_MANAGED -j MASQUERADE 2>/dev/null || true; " +
+                    "iptables -t nat -D POSTROUTING -s 10.66.0.0/16 -o \"${'$'}iface\" -m comment --comment SKREPA_MANAGED -j MASQUERADE 2>/dev/null || true; " +
                     "done; " +
-                    "iptables -D INPUT -p udp --dport $dtlsPort -m comment --comment WDTT_MANAGED -j ACCEPT 2>/dev/null || true; " +
-                    "iptables -D INPUT -p udp --dport $wgPort -m comment --comment WDTT_MANAGED -j ACCEPT 2>/dev/null || true; " +
-                    "iptables -D INPUT -p udp --dport 56000 -m comment --comment WDTT_MANAGED -j ACCEPT 2>/dev/null || true; " +
-                    "iptables -D INPUT -p udp --dport 56001 -m comment --comment WDTT_MANAGED -j ACCEPT 2>/dev/null || true; " +
-                    "iptables -D INPUT -p tcp --dport 56002 -m comment --comment WDTT_MANAGED -j ACCEPT 2>/dev/null || true; " +
-                    "iptables -D INPUT -p tcp --dport $port -m comment --comment WDTT_MANAGED -j ACCEPT 2>/dev/null || true; " +
-                    "iptables -D INPUT -p tcp --dport 22 -m comment --comment WDTT_MANAGED -j ACCEPT 2>/dev/null || true; " +
-                    "iptables -D FORWARD -i wdtt0 -m comment --comment WDTT_MANAGED -j ACCEPT 2>/dev/null || true; " +
-                    "iptables -D FORWARD -o wdtt0 -m comment --comment WDTT_MANAGED -j ACCEPT 2>/dev/null || true; " +
+                    "iptables -D INPUT -p udp --dport $dtlsPort -m comment --comment SKREPA_MANAGED -j ACCEPT 2>/dev/null || true; " +
+                    "iptables -D INPUT -p udp --dport $wgPort -m comment --comment SKREPA_MANAGED -j ACCEPT 2>/dev/null || true; " +
+                    "iptables -D INPUT -p udp --dport 56000 -m comment --comment SKREPA_MANAGED -j ACCEPT 2>/dev/null || true; " +
+                    "iptables -D INPUT -p udp --dport 56001 -m comment --comment SKREPA_MANAGED -j ACCEPT 2>/dev/null || true; " +
+                    "iptables -D INPUT -p tcp --dport 56002 -m comment --comment SKREPA_MANAGED -j ACCEPT 2>/dev/null || true; " +
+                    "iptables -D INPUT -p tcp --dport $port -m comment --comment SKREPA_MANAGED -j ACCEPT 2>/dev/null || true; " +
+                    "iptables -D INPUT -p tcp --dport 22 -m comment --comment SKREPA_MANAGED -j ACCEPT 2>/dev/null || true; " +
+                    "iptables -D FORWARD -i skrepa0 -m comment --comment SKREPA_MANAGED -j ACCEPT 2>/dev/null || true; " +
+                    "iptables -D FORWARD -o skrepa0 -m comment --comment SKREPA_MANAGED -j ACCEPT 2>/dev/null || true; " +
                     "done; fi; " +
                     "if command -v nft >/dev/null 2>&1; then " +
-                    "nft delete table ip wdtt 2>/dev/null || true; " +
-                    "nft delete table inet wdtt 2>/dev/null || true; " +
-                    "nft delete table inet wdtt_mangle 2>/dev/null || true; " +
+                    "nft delete table ip skrepa 2>/dev/null || true; " +
+                    "nft delete table inet skrepa 2>/dev/null || true; " +
+                    "nft delete table inet skrepa_mangle 2>/dev/null || true; " +
                     "fi"
             ),
             timeout = 15000L
@@ -1556,15 +1556,15 @@ private suspend fun performUninstall(
         onProgress(0.75f, "Удаление интерфейса Skrepa...")
         ssh.exec(
             rootCommand(
-                "ip link show wdtt0 >/dev/null 2>&1 && ip link del wdtt0 2>/dev/null || true; " +
-                    "[ -d /etc/wdtt ] && find /etc/wdtt -mindepth 1 -maxdepth 1 ! -name passwords.json -exec rm -rf {} + 2>/dev/null || true; " +
-                    "[ -f /etc/wdtt/passwords.json ] && chmod 600 /etc/wdtt/passwords.json 2>/dev/null || true"
+                "ip link show skrepa0 >/dev/null 2>&1 && ip link del skrepa0 2>/dev/null || true; " +
+                    "[ -d /etc/skrepa ] && find /etc/skrepa -mindepth 1 -maxdepth 1 ! -name passwords.json -exec rm -rf {} + 2>/dev/null || true; " +
+                    "[ -f /etc/skrepa/passwords.json ] && chmod 600 /etc/skrepa/passwords.json 2>/dev/null || true"
             ),
             timeout = 10000L
         )
 
         onProgress(0.90f, "Очистка sysctl...")
-        ssh.exec(rootCommand("rm -f /etc/sysctl.d/99-wdtt.conf; sysctl --system >/dev/null 2>&1 || true"), timeout = 15000L)
+        ssh.exec(rootCommand("rm -f /etc/sysctl.d/99-skrepa.conf; sysctl --system >/dev/null 2>&1 || true"), timeout = 15000L)
 
         onProgress(1.0f, "Готово!")
         DeployManager.stopDeploy("success")

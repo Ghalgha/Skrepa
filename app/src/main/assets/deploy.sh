@@ -8,25 +8,25 @@
 #  DTLS: порт 56000
 # ==============================================================================
 set -uo pipefail
-trap 'rm -f /tmp/wdtt-admin.token /tmp/wdtt-main.password /tmp/wdtt-bot.token' EXIT
+trap 'rm -f /tmp/skrepa-admin.token /tmp/skrepa-main.password /tmp/skrepa-bot.token' EXIT
 
 readonly SCRIPT_VERSION="3.2"
-readonly LOG_FILE="/var/log/wdtt-install.log"
-readonly WG_PORT="${WDTT_WG_PORT:-56001}"
-readonly DTLS_PORT="${WDTT_DTLS_PORT:-56000}"
-readonly SSH_PORT="${WDTT_SSH_PORT:-22}"
-readonly ADMIN_PORT="${WDTT_ADMIN_PORT:-56002}"
+readonly LOG_FILE="/var/log/skrepa-install.log"
+readonly WG_PORT="${SKREPA_WG_PORT:-56001}"
+readonly DTLS_PORT="${SKREPA_DTLS_PORT:-56000}"
+readonly SSH_PORT="${SKREPA_SSH_PORT:-22}"
+readonly ADMIN_PORT="${SKREPA_ADMIN_PORT:-56002}"
 # Пусто = выключено. Экспериментальный порт для клиентов без DTLS (RTP-obfs AEAD напрямую).
-readonly DIRECT_PORT="${WDTT_DIRECT_PORT:-}"
+readonly DIRECT_PORT="${SKREPA_DIRECT_PORT:-}"
 # Пусто = выключено. Экспериментальный порт для raw-IP клиентов без WireGuard (свой TUN/NAT).
-readonly RAW_PORT="${WDTT_RAW_PORT:-}"
-readonly ADMIN_ID="${WDTT_ADMIN_ID:-}"
-readonly DNS_SERVERS="${WDTT_DNS_SERVERS:-1.1.1.1,1.0.0.1}"
-readonly TUNNEL_IFACE="wdtt0"
-readonly SERVER_CONFIG_DIR="/etc/wdtt"
+readonly RAW_PORT="${SKREPA_RAW_PORT:-}"
+readonly ADMIN_ID="${SKREPA_ADMIN_ID:-}"
+readonly DNS_SERVERS="${SKREPA_DNS_SERVERS:-1.1.1.1,1.0.0.1}"
+readonly TUNNEL_IFACE="skrepa0"
+readonly SERVER_CONFIG_DIR="/etc/skrepa"
 readonly ACCESS_DB_FILE="passwords.json"
-readonly IPT_COMMENT="WDTT_MANAGED"
-readonly IPT_MIRROR_COMMENT="WDTT_MIRRORED"
+readonly IPT_COMMENT="SKREPA_MANAGED"
+readonly IPT_MIRROR_COMMENT="SKREPA_MIRRORED"
 
 validate_port() {
     local name="$1" value="$2"
@@ -40,7 +40,7 @@ validate_port() {
 
 validate_admin_id() {
     case "$ADMIN_ID" in
-        ''|*[!0-9]*) [ -z "$ADMIN_ID" ] || die "WDTT_ADMIN_ID должен содержать только цифры" ;;
+        ''|*[!0-9]*) [ -z "$ADMIN_ID" ] || die "SKREPA_ADMIN_ID должен содержать только цифры" ;;
     esac
 }
 
@@ -76,7 +76,7 @@ log_step()  { echo -e "${C_CYAN}[►]${C_NC} ${C_BOLD}$*${C_NC}" | tee -a "$LOG_
 
 die() { log_error "$*"; exit 1; }
 
-prog() { echo "WDTT_PROGRESS|$1|$2"; }
+prog() { echo "SKREPA_PROGRESS|$1|$2"; }
 
 # ─── Проверка root ────────────────────────────────────────────────────────────
 check_root() {
@@ -247,8 +247,8 @@ fw_add_input_udp() {
                 iptables -I INPUT -p udp --dport "$port" -m comment --comment "$IPT_COMMENT" -j ACCEPT 2>/dev/null || true
             ;;
         nft)
-            ensure_nft_wdtt
-            nft add rule inet wdtt input udp dport "$port" accept 2>/dev/null || true
+            ensure_nft_skrepa
+            nft add rule inet skrepa input udp dport "$port" accept 2>/dev/null || true
             ;;
         none) ;;
     esac
@@ -257,10 +257,10 @@ fw_add_input_udp() {
 fw_restrict_wg_to_loopback() {
     [ "$FW_BACKEND" = "iptables" ] || return 0
     iptables -D INPUT -p udp --dport "$WG_PORT" -m comment --comment "$IPT_COMMENT" -j ACCEPT 2>/dev/null || true
-    iptables -C INPUT -i lo -p udp --dport "$WG_PORT" -m comment --comment WDTT_WG_INTERNAL -j ACCEPT 2>/dev/null || \
-        iptables -I INPUT -i lo -p udp --dport "$WG_PORT" -m comment --comment WDTT_WG_INTERNAL -j ACCEPT
-    iptables -C INPUT ! -i lo -p udp --dport "$WG_PORT" -m comment --comment WDTT_WG_INTERNAL -j DROP 2>/dev/null || \
-        iptables -I INPUT ! -i lo -p udp --dport "$WG_PORT" -m comment --comment WDTT_WG_INTERNAL -j DROP
+    iptables -C INPUT -i lo -p udp --dport "$WG_PORT" -m comment --comment SKREPA_WG_INTERNAL -j ACCEPT 2>/dev/null || \
+        iptables -I INPUT -i lo -p udp --dport "$WG_PORT" -m comment --comment SKREPA_WG_INTERNAL -j ACCEPT
+    iptables -C INPUT ! -i lo -p udp --dport "$WG_PORT" -m comment --comment SKREPA_WG_INTERNAL -j DROP 2>/dev/null || \
+        iptables -I INPUT ! -i lo -p udp --dport "$WG_PORT" -m comment --comment SKREPA_WG_INTERNAL -j DROP
 }
 
 fw_add_input_tcp() {
@@ -271,8 +271,8 @@ fw_add_input_tcp() {
                 iptables -I INPUT -p tcp --dport "$port" -m comment --comment "$IPT_COMMENT" -j ACCEPT 2>/dev/null || true
             ;;
         nft)
-            ensure_nft_wdtt
-            nft add rule inet wdtt input tcp dport "$port" accept 2>/dev/null || true
+            ensure_nft_skrepa
+            nft add rule inet skrepa input tcp dport "$port" accept 2>/dev/null || true
             ;;
         none) ;;
     esac
@@ -295,9 +295,9 @@ fw_add_forward() {
                 iptables -I FORWARD -o "$TUNNEL_IFACE" -m comment --comment "$IPT_COMMENT" -j ACCEPT 2>/dev/null || true
             ;;
         nft)
-            ensure_nft_wdtt
-            nft add rule inet wdtt forward iifname "$TUNNEL_IFACE" accept 2>/dev/null || true
-            nft add rule inet wdtt forward oifname "$TUNNEL_IFACE" accept 2>/dev/null || true
+            ensure_nft_skrepa
+            nft add rule inet skrepa forward iifname "$TUNNEL_IFACE" accept 2>/dev/null || true
+            nft add rule inet skrepa forward oifname "$TUNNEL_IFACE" accept 2>/dev/null || true
             ;;
         none) ;;
     esac
@@ -311,9 +311,9 @@ fw_add_masquerade() {
                 iptables -t nat -A POSTROUTING -s "$subnet" -o "$iface" -m comment --comment "$IPT_COMMENT" -j MASQUERADE 2>/dev/null || true
             ;;
         nft)
-            nft add table ip wdtt 2>/dev/null || true
-            nft add chain ip wdtt postrouting '{ type nat hook postrouting priority 100; }' 2>/dev/null || true
-            nft add rule ip wdtt postrouting ip saddr "$subnet" oifname "$iface" masquerade 2>/dev/null || true
+            nft add table ip skrepa 2>/dev/null || true
+            nft add chain ip skrepa postrouting '{ type nat hook postrouting priority 100; }' 2>/dev/null || true
+            nft add rule ip skrepa postrouting ip saddr "$subnet" oifname "$iface" masquerade 2>/dev/null || true
             ;;
         none) ;;
     esac
@@ -330,10 +330,10 @@ fw_add_mss_clamping() {
                 iptables -t mangle -I FORWARD -d "$subnet" -p tcp -m tcp --tcp-flags SYN,RST SYN -m comment --comment "$IPT_COMMENT" -j TCPMSS --clamp-mss-to-pmtu 2>/dev/null || true
             ;;
         nft)
-            nft add table inet wdtt_mangle 2>/dev/null || true
-            nft add chain inet wdtt_mangle forward '{ type filter hook forward priority -150; policy accept; }' 2>/dev/null || true
-            nft add rule inet wdtt_mangle forward ip saddr "$subnet" tcp flags syn tcp option maxseg size set rt mtu 2>/dev/null || true
-            nft add rule inet wdtt_mangle forward ip daddr "$subnet" tcp flags syn tcp option maxseg size set rt mtu 2>/dev/null || true
+            nft add table inet skrepa_mangle 2>/dev/null || true
+            nft add chain inet skrepa_mangle forward '{ type filter hook forward priority -150; policy accept; }' 2>/dev/null || true
+            nft add rule inet skrepa_mangle forward ip saddr "$subnet" tcp flags syn tcp option maxseg size set rt mtu 2>/dev/null || true
+            nft add rule inet skrepa_mangle forward ip daddr "$subnet" tcp flags syn tcp option maxseg size set rt mtu 2>/dev/null || true
             ;;
         none) ;;
     esac
@@ -356,8 +356,8 @@ cleanup_firewall_rules() {
             iptables -D INPUT -p udp --dport ${DTLS_PORT} -m comment --comment "$IPT_COMMENT" -j ACCEPT 2>/dev/null || true
             iptables -D INPUT -p tcp --dport ${DTLS_PORT} -m comment --comment "$IPT_COMMENT" -j ACCEPT 2>/dev/null || true
             iptables -D INPUT -p udp --dport ${WG_PORT} -m comment --comment "$IPT_COMMENT" -j ACCEPT 2>/dev/null || true
-            iptables -D INPUT -i lo -p udp --dport ${WG_PORT} -m comment --comment WDTT_WG_INTERNAL -j ACCEPT 2>/dev/null || true
-            iptables -D INPUT ! -i lo -p udp --dport ${WG_PORT} -m comment --comment WDTT_WG_INTERNAL -j DROP 2>/dev/null || true
+            iptables -D INPUT -i lo -p udp --dport ${WG_PORT} -m comment --comment SKREPA_WG_INTERNAL -j ACCEPT 2>/dev/null || true
+            iptables -D INPUT ! -i lo -p udp --dport ${WG_PORT} -m comment --comment SKREPA_WG_INTERNAL -j DROP 2>/dev/null || true
             iptables -D INPUT -p tcp --dport ${SSH_PORT} -m comment --comment "$IPT_COMMENT" -j ACCEPT 2>/dev/null || true
             iptables -D INPUT -p tcp --dport 22 -m comment --comment "$IPT_COMMENT" -j ACCEPT 2>/dev/null || true
             iptables -D FORWARD -i "$TUNNEL_IFACE" -m comment --comment "$IPT_COMMENT" -j ACCEPT 2>/dev/null || true
@@ -365,9 +365,9 @@ cleanup_firewall_rules() {
         done
     fi
     if command -v nft >/dev/null 2>&1; then
-        nft delete table ip wdtt 2>/dev/null || true
-        nft delete table inet wdtt 2>/dev/null || true
-        nft delete table inet wdtt_mangle 2>/dev/null || true
+        nft delete table ip skrepa 2>/dev/null || true
+        nft delete table inet skrepa 2>/dev/null || true
+        nft delete table inet skrepa_mangle 2>/dev/null || true
     fi
 }
 
@@ -386,12 +386,12 @@ cleanup_server_installation() {
     prog 0.05 "Очистка..."
     echo "🧹 Очистка старой установки Skrepa..."
 
-    systemctl unmask wdtt 2>/dev/null || true
-    systemctl stop wdtt 2>/dev/null || true
-    systemctl disable wdtt 2>/dev/null || true
-    rm -f /etc/systemd/system/wdtt.service 2>/dev/null || true
+    systemctl unmask skrepa 2>/dev/null || true
+    systemctl stop skrepa 2>/dev/null || true
+    systemctl disable skrepa 2>/dev/null || true
+    rm -f /etc/systemd/system/skrepa.service 2>/dev/null || true
     systemctl daemon-reload 2>/dev/null || true
-    pkill -x wdtt-server 2>/dev/null || killall wdtt-server 2>/dev/null || true
+    pkill -x skrepa-server 2>/dev/null || killall skrepa-server 2>/dev/null || true
 
     # Удаляем только собственный интерфейс Skrepa.
     ip link show "$TUNNEL_IFACE" >/dev/null 2>&1 && ip link del "$TUNNEL_IFACE" 2>/dev/null || true
@@ -399,7 +399,7 @@ cleanup_server_installation() {
     # Удаляем старые правила NAT для подсети Skrepa
     cleanup_firewall_rules "$(detect_wan_interface)"
 
-    rm -f /usr/local/bin/wdtt-server 2>/dev/null || true
+    rm -f /usr/local/bin/skrepa-server 2>/dev/null || true
     cleanup_config_dir_keep_access_db
 
     echo "✓ Очистка завершена (база доступа сохранена)"
@@ -412,11 +412,11 @@ setup_sysctl() {
 
     echo 1 > /proc/sys/net/ipv4/ip_forward 2>/dev/null || true
     mkdir -p /etc/sysctl.d
-    cat > /etc/sysctl.d/99-wdtt.conf << 'SYSEOF'
+    cat > /etc/sysctl.d/99-skrepa.conf << 'SYSEOF'
 net.ipv4.ip_forward = 1
 SYSEOF
 
-    sysctl -p /etc/sysctl.d/99-wdtt.conf >/dev/null 2>&1 || true
+    sysctl -p /etc/sysctl.d/99-skrepa.conf >/dev/null 2>&1 || true
 
     echo "✓ Sysctl настроен"
 }
@@ -468,30 +468,30 @@ setup_nat_and_firewall() {
     echo "✓ TCP MSS Clamping включен"
 }
 
-# ─── Установка бинарника wdtt-server ──────────────────────────────────────────
+# ─── Установка бинарника skrepa-server ──────────────────────────────────────────
 install_server_binary() {
     prog 0.60 "Бинарник..."
-    echo "📦 Установка wdtt-server..."
+    echo "📦 Установка skrepa-server..."
 
-    if [ -f /tmp/wdtt-server ]; then
-        chmod +x /tmp/wdtt-server
-        install -m 0755 /tmp/wdtt-server /usr/local/bin/wdtt-server 2>/dev/null || mv /tmp/wdtt-server /usr/local/bin/wdtt-server
-        echo "✓ wdtt-server установлен"
-    elif [ -f /usr/local/bin/wdtt-server ]; then
-        echo "✓ wdtt-server уже установлен"
+    if [ -f /tmp/skrepa-server ]; then
+        chmod +x /tmp/skrepa-server
+        install -m 0755 /tmp/skrepa-server /usr/local/bin/skrepa-server 2>/dev/null || mv /tmp/skrepa-server /usr/local/bin/skrepa-server
+        echo "✓ skrepa-server установлен"
+    elif [ -f /usr/local/bin/skrepa-server ]; then
+        echo "✓ skrepa-server уже установлен"
     else
-        echo "⚠ wdtt-server не найден в /tmp/ — пропускаем"
-        echo "  Загрузите бинарник вручную в /usr/local/bin/wdtt-server"
+        echo "⚠ skrepa-server не найден в /tmp/ — пропускаем"
+        echo "  Загрузите бинарник вручную в /usr/local/bin/skrepa-server"
     fi
 
     mkdir -p "$SERVER_CONFIG_DIR"
 }
 
 setup_admin_tls() {
-    [ -s /tmp/wdtt-admin.token ] || die "Токен защищённой админ-панели не загружен"
-    cp /tmp/wdtt-admin.token "$SERVER_CONFIG_DIR/admin.token"
+    [ -s /tmp/skrepa-admin.token ] || die "Токен защищённой админ-панели не загружен"
+    cp /tmp/skrepa-admin.token "$SERVER_CONFIG_DIR/admin.token"
     chmod 0600 "$SERVER_CONFIG_DIR/admin.token"
-    rm -f /tmp/wdtt-admin.token
+    rm -f /tmp/skrepa-admin.token
     if [ ! -s "$SERVER_CONFIG_DIR/admin.crt" ] || [ ! -s "$SERVER_CONFIG_DIR/admin.key" ]; then
         openssl req -x509 -newkey rsa:2048 -sha256 -nodes -days 3650 \
             -keyout "$SERVER_CONFIG_DIR/admin.key" \
@@ -502,19 +502,19 @@ setup_admin_tls() {
     local pin
     pin=$(openssl x509 -in "$SERVER_CONFIG_DIR/admin.crt" -outform DER | openssl dgst -sha256 -binary | openssl base64 -A)
     [ -n "$pin" ] || die "Не удалось получить отпечаток TLS-сертификата"
-    echo "WDTT_ADMIN_PIN|sha256/$pin"
+    echo "SKREPA_ADMIN_PIN|sha256/$pin"
 }
 
 setup_server_secrets() {
-    [ -s /tmp/wdtt-main.password ] || die "Пароль владельца не загружен"
-    install -m 0600 /tmp/wdtt-main.password "$SERVER_CONFIG_DIR/main.password"
-    rm -f /tmp/wdtt-main.password
-    if [ -s /tmp/wdtt-bot.token ]; then
-        install -m 0600 /tmp/wdtt-bot.token "$SERVER_CONFIG_DIR/bot.token"
+    [ -s /tmp/skrepa-main.password ] || die "Пароль владельца не загружен"
+    install -m 0600 /tmp/skrepa-main.password "$SERVER_CONFIG_DIR/main.password"
+    rm -f /tmp/skrepa-main.password
+    if [ -s /tmp/skrepa-bot.token ]; then
+        install -m 0600 /tmp/skrepa-bot.token "$SERVER_CONFIG_DIR/bot.token"
     else
         rm -f "$SERVER_CONFIG_DIR/bot.token"
     fi
-    rm -f /tmp/wdtt-bot.token
+    rm -f /tmp/skrepa-bot.token
 }
 
 # ─── Systemd-сервис Skrepa ─────────────────────────────────────────────────────
@@ -546,7 +546,7 @@ setup_server_service() {
         admin_exec_arg="-admin ${ADMIN_ID}"
     fi
 
-    cat > /etc/systemd/system/wdtt.service << WDTTSVC
+    cat > /etc/systemd/system/skrepa.service << SKREPASVC
 [Unit]
 Description=Skrepa VPN Server
 After=network.target network-online.target
@@ -555,8 +555,8 @@ Wants=network-online.target
 [Service]
 Type=simple
 ExecStartPre=-/usr/bin/env bash -c "ip link show ${TUNNEL_IFACE} >/dev/null 2>&1 && ip link del ${TUNNEL_IFACE} 2>/dev/null || true"
-ExecStartPre=-/usr/bin/env bash -c "if command -v iptables >/dev/null 2>&1; then iptables -C INPUT -p udp --dport ${DTLS_PORT} -m comment --comment ${IPT_COMMENT} -j ACCEPT 2>/dev/null || iptables -I INPUT -p udp --dport ${DTLS_PORT} -m comment --comment ${IPT_COMMENT} -j ACCEPT; iptables -C INPUT -p tcp --dport ${DTLS_PORT} -m comment --comment ${IPT_COMMENT} -j ACCEPT 2>/dev/null || iptables -I INPUT -p tcp --dport ${DTLS_PORT} -m comment --comment ${IPT_COMMENT} -j ACCEPT; iptables -C INPUT -i lo -p udp --dport ${WG_PORT} -m comment --comment WDTT_WG_INTERNAL -j ACCEPT 2>/dev/null || iptables -I INPUT -i lo -p udp --dport ${WG_PORT} -m comment --comment WDTT_WG_INTERNAL -j ACCEPT; iptables -C INPUT ! -i lo -p udp --dport ${WG_PORT} -m comment --comment WDTT_WG_INTERNAL -j DROP 2>/dev/null || iptables -I INPUT ! -i lo -p udp --dport ${WG_PORT} -m comment --comment WDTT_WG_INTERNAL -j DROP; iptables -C INPUT -p tcp --dport ${ADMIN_PORT} -m comment --comment ${IPT_COMMENT} -j ACCEPT 2>/dev/null || iptables -I INPUT -p tcp --dport ${ADMIN_PORT} -m comment --comment ${IPT_COMMENT} -j ACCEPT; iptables -C INPUT -p tcp --dport ${SSH_PORT} -m comment --comment ${IPT_COMMENT} -j ACCEPT 2>/dev/null || iptables -I INPUT -p tcp --dport ${SSH_PORT} -m comment --comment ${IPT_COMMENT} -j ACCEPT; ${direct_fw_rule}${raw_fw_rule}fi"
-ExecStart=/usr/local/bin/wdtt-server -listen 0.0.0.0:${DTLS_PORT} -wg-port ${WG_PORT} -config-dir ${SERVER_CONFIG_DIR} -password-file ${SERVER_CONFIG_DIR}/main.password ${admin_exec_arg} ${bot_exec_arg} -dns ${DNS_SERVERS} -admin-listen 0.0.0.0:${ADMIN_PORT} -admin-token-file ${SERVER_CONFIG_DIR}/admin.token -admin-cert ${SERVER_CONFIG_DIR}/admin.crt -admin-key ${SERVER_CONFIG_DIR}/admin.key ${direct_exec_arg} ${raw_exec_arg}
+ExecStartPre=-/usr/bin/env bash -c "if command -v iptables >/dev/null 2>&1; then iptables -C INPUT -p udp --dport ${DTLS_PORT} -m comment --comment ${IPT_COMMENT} -j ACCEPT 2>/dev/null || iptables -I INPUT -p udp --dport ${DTLS_PORT} -m comment --comment ${IPT_COMMENT} -j ACCEPT; iptables -C INPUT -p tcp --dport ${DTLS_PORT} -m comment --comment ${IPT_COMMENT} -j ACCEPT 2>/dev/null || iptables -I INPUT -p tcp --dport ${DTLS_PORT} -m comment --comment ${IPT_COMMENT} -j ACCEPT; iptables -C INPUT -i lo -p udp --dport ${WG_PORT} -m comment --comment SKREPA_WG_INTERNAL -j ACCEPT 2>/dev/null || iptables -I INPUT -i lo -p udp --dport ${WG_PORT} -m comment --comment SKREPA_WG_INTERNAL -j ACCEPT; iptables -C INPUT ! -i lo -p udp --dport ${WG_PORT} -m comment --comment SKREPA_WG_INTERNAL -j DROP 2>/dev/null || iptables -I INPUT ! -i lo -p udp --dport ${WG_PORT} -m comment --comment SKREPA_WG_INTERNAL -j DROP; iptables -C INPUT -p tcp --dport ${ADMIN_PORT} -m comment --comment ${IPT_COMMENT} -j ACCEPT 2>/dev/null || iptables -I INPUT -p tcp --dport ${ADMIN_PORT} -m comment --comment ${IPT_COMMENT} -j ACCEPT; iptables -C INPUT -p tcp --dport ${SSH_PORT} -m comment --comment ${IPT_COMMENT} -j ACCEPT 2>/dev/null || iptables -I INPUT -p tcp --dport ${SSH_PORT} -m comment --comment ${IPT_COMMENT} -j ACCEPT; ${direct_fw_rule}${raw_fw_rule}fi"
+ExecStart=/usr/local/bin/skrepa-server -listen 0.0.0.0:${DTLS_PORT} -wg-port ${WG_PORT} -config-dir ${SERVER_CONFIG_DIR} -password-file ${SERVER_CONFIG_DIR}/main.password ${admin_exec_arg} ${bot_exec_arg} -dns ${DNS_SERVERS} -admin-listen 0.0.0.0:${ADMIN_PORT} -admin-token-file ${SERVER_CONFIG_DIR}/admin.token -admin-cert ${SERVER_CONFIG_DIR}/admin.crt -admin-key ${SERVER_CONFIG_DIR}/admin.key ${direct_exec_arg} ${raw_exec_arg}
 Restart=always
 RestartSec=5
 LimitNOFILE=65535
@@ -564,12 +564,12 @@ UMask=0077
 
 [Install]
 WantedBy=multi-user.target
-WDTTSVC
+SKREPASVC
 
     systemctl daemon-reload
-    systemctl unmask wdtt >/dev/null 2>&1 || true
-    systemctl enable wdtt >/dev/null 2>&1 || true
-    echo "✓ Сервис wdtt.service создан и включён"
+    systemctl unmask skrepa >/dev/null 2>&1 || true
+    systemctl enable skrepa >/dev/null 2>&1 || true
+    echo "✓ Сервис skrepa.service создан и включён"
 }
 
 # ─── Запуск Skrepa ───────────────────────────────────────────────────────────
@@ -577,16 +577,16 @@ start_server_service() {
     prog 0.90 "Запуск..."
     echo "🚀 Запуск Skrepa VPN Server..."
 
-    if [ ! -f /usr/local/bin/wdtt-server ]; then
-        echo "⚠ wdtt-server не установлен — запуск пропущен"
+    if [ ! -f /usr/local/bin/skrepa-server ]; then
+        echo "⚠ skrepa-server не установлен — запуск пропущен"
         return 0
     fi
 
-    systemctl restart wdtt
+    systemctl restart skrepa
 
     sleep 2
     local status
-    status=$(systemctl is-active wdtt 2>/dev/null || echo "unknown")
+    status=$(systemctl is-active skrepa 2>/dev/null || echo "unknown")
 
     prog 1.0 "Готово!"
 
@@ -595,20 +595,20 @@ start_server_service() {
 
     if [ "$status" = "active" ]; then
         echo "✅ Деплой успешно завершён!"
-        echo "WDTT_DEPLOY_OK"
+        echo "SKREPA_DEPLOY_OK"
         echo "   NAT:  MASQUERADE (стандартный)"
         echo "   DTLS: порт ${DTLS_PORT}"
         echo "   WG:   порт ${WG_PORT}"
         echo "   SSH:  порт ${SSH_PORT}"
     else
-        echo "⚠️ Сервис wdtt не запустился. Статус: $status"
+        echo "⚠️ Сервис skrepa не запустился. Статус: $status"
         echo "   Последние логи:"
-        journalctl -u wdtt -n 7 --no-pager 2>/dev/null | sed 's/^/   >> /'
-        echo "WDTT_DEPLOY_SERVICE_FAILED"
+        journalctl -u skrepa -n 7 --no-pager 2>/dev/null | sed 's/^/   >> /'
+        echo "SKREPA_DEPLOY_SERVICE_FAILED"
     fi
 
-    echo "   Логи:   journalctl -u wdtt -f"
-    echo "   Статус: systemctl status wdtt"
+    echo "   Логи:   journalctl -u skrepa -f"
+    echo "   Статус: systemctl status skrepa"
     echo "══════════════════════════════════════════════════════════════"
     echo ""
 }
@@ -617,19 +617,19 @@ start_server_service() {
 do_uninstall() {
     log_step "Удаление Skrepa..."
 
-    systemctl stop wdtt 2>/dev/null || true
-    systemctl disable wdtt 2>/dev/null || true
-    rm -f /etc/systemd/system/wdtt.service
+    systemctl stop skrepa 2>/dev/null || true
+    systemctl disable skrepa 2>/dev/null || true
+    rm -f /etc/systemd/system/skrepa.service
     systemctl daemon-reload
 
     ip link show "$TUNNEL_IFACE" >/dev/null 2>&1 && ip link del "$TUNNEL_IFACE" 2>/dev/null || true
-    pkill -x wdtt-server 2>/dev/null || true
+    pkill -x skrepa-server 2>/dev/null || true
 
     cleanup_firewall_rules "$(detect_wan_interface)"
 
-    rm -f /usr/local/bin/wdtt-server
+    rm -f /usr/local/bin/skrepa-server
     cleanup_config_dir_keep_access_db
-    rm -f /etc/sysctl.d/99-wdtt.conf
+    rm -f /etc/sysctl.d/99-skrepa.conf
     sysctl --system >/dev/null 2>&1 || true
 
     log_info "Skrepa удалена. База доступа сохранена: ${SERVER_CONFIG_DIR}/${ACCESS_DB_FILE}"
@@ -639,12 +639,12 @@ do_uninstall() {
 do_status() {
     echo "Статус Skrepa:"
     echo ""
-    if systemctl is-active wdtt &>/dev/null; then
+    if systemctl is-active skrepa &>/dev/null; then
         log_info "Сервис: АКТИВЕН"
     else
         log_warn "Сервис: НЕ АКТИВЕН"
     fi
-    if [ -f /usr/local/bin/wdtt-server ]; then
+    if [ -f /usr/local/bin/skrepa-server ]; then
         log_info "Бинарник: установлен"
     else
         log_warn "Бинарник: НЕ найден"
@@ -667,12 +667,12 @@ main() {
 
     local action="${1:-install}"
     check_root
-    validate_port "WDTT_DTLS_PORT" "$DTLS_PORT"
-    validate_port "WDTT_WG_PORT" "$WG_PORT"
-    validate_port "WDTT_SSH_PORT" "$SSH_PORT"
-    validate_port "WDTT_ADMIN_PORT" "$ADMIN_PORT"
-    [ -n "$DIRECT_PORT" ] && validate_port "WDTT_DIRECT_PORT" "$DIRECT_PORT"
-    [ -n "$RAW_PORT" ] && validate_port "WDTT_RAW_PORT" "$RAW_PORT"
+    validate_port "SKREPA_DTLS_PORT" "$DTLS_PORT"
+    validate_port "SKREPA_WG_PORT" "$WG_PORT"
+    validate_port "SKREPA_SSH_PORT" "$SSH_PORT"
+    validate_port "SKREPA_ADMIN_PORT" "$ADMIN_PORT"
+    [ -n "$DIRECT_PORT" ] && validate_port "SKREPA_DIRECT_PORT" "$DIRECT_PORT"
+    [ -n "$RAW_PORT" ] && validate_port "SKREPA_RAW_PORT" "$RAW_PORT"
     validate_admin_id
     validate_dns_servers
 

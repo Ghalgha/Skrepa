@@ -57,7 +57,7 @@ impl Default for ServerFlags {
             admin_cert: String::new(),
             admin_key: String::new(),
             wg_port: crate::server_core::DEFAULT_INTERNAL_WG_PORT,
-            config_dir: "/etc/wdtt".into(),
+            config_dir: "/etc/skrepa".into(),
             password: String::new(),
             password_file: String::new(),
             admin: String::new(),
@@ -84,7 +84,7 @@ impl ServerFlags {
                 eprintln!("  -admin-token-file string\n        файл токена admin API");
                 eprintln!("  -bot-token string\n        Telegram Bot Token");
                 eprintln!("  -bot-token-file string\n        файл Telegram Bot Token");
-                eprintln!("  -config-dir string\n        директория конфигурации (default \"/etc/wdtt\")");
+                eprintln!("  -config-dir string\n        директория конфигурации (default \"/etc/skrepa\")");
                 eprintln!("  -dns string\n        DNS серверы для клиентов (default \"8.8.8.8\")");
                 eprintln!("  -listen string\n        DTLS адрес (default \"0.0.0.0:56000\")");
                 eprintln!("  -listen-direct string\n        адрес для клиентов без DTLS (RTP-obfs AEAD напрямую); пусто = выключено");

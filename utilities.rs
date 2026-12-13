@@ -136,7 +136,7 @@ pub fn get_default_interface() -> String {
 
     let output = run_cmd_silent(
         "bash",
-        &["-c", "ip -o link show | awk -F': ' '{print $2}' | grep -v -E 'lo|wg|tun|wdtt' | head -1"],
+        &["-c", "ip -o link show | awk -F': ' '{print $2}' | grep -v -E 'lo|wg|tun|skrepa' | head -1"],
     );
     if !output.is_empty() {
         return output.trim().to_string();

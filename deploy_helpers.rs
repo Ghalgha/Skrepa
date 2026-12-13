@@ -77,7 +77,7 @@ pub fn contains_binary_token(data: &[u8], token: &str) -> bool {
 /// Port of DeployTab.isUnsafeLegacyServerAsset.
 pub fn is_unsafe_legacy_server_asset(data: &[u8]) -> bool {
     contains_binary_token(data, "/etc/wireguard")
-        || (contains_binary_token(data, "wg0") && !contains_binary_token(data, "wdtt0"))
+        || (contains_binary_token(data, "wg0") && !contains_binary_token(data, "skrepa0"))
 }
 
 /// Port of DeployTab.normalizePort.
@@ -130,7 +130,7 @@ mod tests {
     fn legacy_binary_checks_match_source() {
         assert!(is_unsafe_legacy_server_asset(b"contains /etc/wireguard"));
         assert!(is_unsafe_legacy_server_asset(b"old wg0 binary"));
-        assert!(!is_unsafe_legacy_server_asset(b"wdtt0 without old wg0"));
+        assert!(!is_unsafe_legacy_server_asset(b"skrepa0 without old wg0"));
         assert!(!is_unsafe_legacy_server_asset(b"clean binary"));
         assert!(contains_binary_token(b"abc\0def", "\0"));
         assert!(!contains_binary_token(b"abc", ""));
@@ -178,7 +178,7 @@ fn strip_ansi_color(line: &str) -> String {
 
 pub fn parse_deploy_progress_line(line: &str) -> Option<DeployProgressLine> {
     static PROGRESS: std::sync::OnceLock<regex::Regex> = std::sync::OnceLock::new();
-    let regex = PROGRESS.get_or_init(|| regex::Regex::new(r"^WDTT_PROGRESS\|(\d+\.?\d*)\|(.+)$").unwrap());
+    let regex = PROGRESS.get_or_init(|| regex::Regex::new(r"^SKREPA_PROGRESS\|(\d+\.?\d*)\|(.+)$").unwrap());
     let captures = regex.captures(line.trim())?;
     Some(DeployProgressLine {
         value: captures.get(1)?.as_str().parse::<f32>().unwrap_or(0.0),
@@ -190,7 +190,7 @@ pub fn parse_stdout_line(line: &str) -> DeployOutputLine {
     if let Some(progress) = parse_deploy_progress_line(line) {
         return DeployOutputLine::Progress(progress);
     }
-    if line.contains("WDTT_PROGRESS") {
+    if line.contains("SKREPA_PROGRESS") {
         return DeployOutputLine::Suppressed;
     }
     DeployOutputLine::Text(strip_ansi_color(line))
@@ -229,13 +229,13 @@ pub struct DeployEvaluation {
 
 pub fn evaluate_deploy_output(output: &str, admin_api_token: &str) -> DeployEvaluation {
     static PIN: std::sync::OnceLock<regex::Regex> = std::sync::OnceLock::new();
-    let regex = PIN.get_or_init(|| regex::Regex::new(r"WDTT_ADMIN_PIN\|(sha256/[A-Za-z0-9+/=]+)").unwrap());
+    let regex = PIN.get_or_init(|| regex::Regex::new(r"SKREPA_ADMIN_PIN\|(sha256/[A-Za-z0-9+/=]+)").unwrap());
     let cert_pin = regex.captures(output)
         .and_then(|captures| captures.get(1))
         .map(|value| value.as_str().to_owned())
         .unwrap_or_default();
 
-    let failure = if output.contains("WDTT_DEPLOY_OK") && !cert_pin.is_empty() {
+    let failure = if output.contains("SKREPA_DEPLOY_OK") && !cert_pin.is_empty() {
         None
     } else if output.contains("CreateTUN") && output.contains("operation not permitted") {
         Some(DeployFailure::TunPermissionDenied)
@@ -264,24 +264,24 @@ pub fn build_deploy_command(
     direct_port: Option<i32>,
     raw_port: Option<i32>,
 ) -> String {
-    let direct = direct_port.map(|port| format!("WDTT_DIRECT_PORT={port} ")).unwrap_or_default();
-    let raw = raw_port.map(|port| format!("WDTT_RAW_PORT={port} ")).unwrap_or_default();
+    let direct = direct_port.map(|port| format!("SKREPA_DIRECT_PORT={port} ")).unwrap_or_default();
+    let raw = raw_port.map(|port| format!("SKREPA_RAW_PORT={port} ")).unwrap_or_default();
     root_command(&format!(
-        "chmod 600 /tmp/wdtt-admin.token /tmp/wdtt-main.password /tmp/wdtt-bot.token && env WDTT_ADMIN_ID={} WDTT_DNS_SERVERS={} WDTT_DTLS_PORT={dtls_port} WDTT_WG_PORT={wg_port} WDTT_SSH_PORT={ssh_port} {direct}{raw}bash /tmp/deploy.sh",
+        "chmod 600 /tmp/skrepa-admin.token /tmp/skrepa-main.password /tmp/skrepa-bot.token && env SKREPA_ADMIN_ID={} SKREPA_DNS_SERVERS={} SKREPA_DTLS_PORT={dtls_port} SKREPA_WG_PORT={wg_port} SKREPA_SSH_PORT={ssh_port} {direct}{raw}bash /tmp/deploy.sh",
         shell_quote(admin_id), shell_quote(dns_servers),
     ))
 }
 
 pub fn uninstall_commands(dtls_port: i32, wg_port: i32, ssh_port: i32) -> Vec<(String, u64)> {
     vec![
-        (root_command("systemctl unmask wdtt 2>/dev/null || true; systemctl stop wdtt 2>/dev/null || true; systemctl disable wdtt 2>/dev/null || true; rm -f /etc/systemd/system/wdtt.service; systemctl daemon-reload 2>/dev/null || true"), 15_000),
-        (root_command(&format!("[ -f /tmp/deploy.sh ] && env WDTT_DTLS_PORT={dtls_port} WDTT_WG_PORT={wg_port} WDTT_SSH_PORT={ssh_port} bash /tmp/deploy.sh uninstall 2>/dev/null || true")), 30_000),
-        (root_command("pkill -x wdtt-server 2>/dev/null || true; rm -f /usr/local/bin/wdtt-server"), 10_000),
+        (root_command("systemctl unmask skrepa 2>/dev/null || true; systemctl stop skrepa 2>/dev/null || true; systemctl disable skrepa 2>/dev/null || true; rm -f /etc/systemd/system/skrepa.service; systemctl daemon-reload 2>/dev/null || true"), 15_000),
+        (root_command(&format!("[ -f /tmp/deploy.sh ] && env SKREPA_DTLS_PORT={dtls_port} SKREPA_WG_PORT={wg_port} SKREPA_SSH_PORT={ssh_port} bash /tmp/deploy.sh uninstall 2>/dev/null || true")), 30_000),
+        (root_command("pkill -x skrepa-server 2>/dev/null || true; rm -f /usr/local/bin/skrepa-server"), 10_000),
         (root_command(&format!(
-            "if command -v iptables >/dev/null 2>&1; then for i in 1 2 3 4 5; do for iface in $(ls /sys/class/net 2>/dev/null || true); do iptables -t nat -D POSTROUTING -s 10.66.0.0/16 -o \"$iface\" -m comment --comment WDTT_MANAGED -j MASQUERADE 2>/dev/null || true; done; iptables -D INPUT -p udp --dport {dtls_port} -m comment --comment WDTT_MANAGED -j ACCEPT 2>/dev/null || true; iptables -D INPUT -p udp --dport {wg_port} -m comment --comment WDTT_MANAGED -j ACCEPT 2>/dev/null || true; iptables -D INPUT -p udp --dport 56000 -m comment --comment WDTT_MANAGED -j ACCEPT 2>/dev/null || true; iptables -D INPUT -p udp --dport 56001 -m comment --comment WDTT_MANAGED -j ACCEPT 2>/dev/null || true; iptables -D INPUT -p tcp --dport 56002 -m comment --comment WDTT_MANAGED -j ACCEPT 2>/dev/null || true; iptables -D INPUT -p tcp --dport {ssh_port} -m comment --comment WDTT_MANAGED -j ACCEPT 2>/dev/null || true; iptables -D INPUT -p tcp --dport 22 -m comment --comment WDTT_MANAGED -j ACCEPT 2>/dev/null || true; iptables -D FORWARD -i wdtt0 -m comment --comment WDTT_MANAGED -j ACCEPT 2>/dev/null || true; iptables -D FORWARD -o wdtt0 -m comment --comment WDTT_MANAGED -j ACCEPT 2>/dev/null || true; done; fi; if command -v nft >/dev/null 2>&1; then nft delete table ip wdtt 2>/dev/null || true; nft delete table inet wdtt 2>/dev/null || true; nft delete table inet wdtt_mangle 2>/dev/null || true; fi"
+            "if command -v iptables >/dev/null 2>&1; then for i in 1 2 3 4 5; do for iface in $(ls /sys/class/net 2>/dev/null || true); do iptables -t nat -D POSTROUTING -s 10.66.0.0/16 -o \"$iface\" -m comment --comment SKREPA_MANAGED -j MASQUERADE 2>/dev/null || true; done; iptables -D INPUT -p udp --dport {dtls_port} -m comment --comment SKREPA_MANAGED -j ACCEPT 2>/dev/null || true; iptables -D INPUT -p udp --dport {wg_port} -m comment --comment SKREPA_MANAGED -j ACCEPT 2>/dev/null || true; iptables -D INPUT -p udp --dport 56000 -m comment --comment SKREPA_MANAGED -j ACCEPT 2>/dev/null || true; iptables -D INPUT -p udp --dport 56001 -m comment --comment SKREPA_MANAGED -j ACCEPT 2>/dev/null || true; iptables -D INPUT -p tcp --dport 56002 -m comment --comment SKREPA_MANAGED -j ACCEPT 2>/dev/null || true; iptables -D INPUT -p tcp --dport {ssh_port} -m comment --comment SKREPA_MANAGED -j ACCEPT 2>/dev/null || true; iptables -D INPUT -p tcp --dport 22 -m comment --comment SKREPA_MANAGED -j ACCEPT 2>/dev/null || true; iptables -D FORWARD -i skrepa0 -m comment --comment SKREPA_MANAGED -j ACCEPT 2>/dev/null || true; iptables -D FORWARD -o skrepa0 -m comment --comment SKREPA_MANAGED -j ACCEPT 2>/dev/null || true; done; fi; if command -v nft >/dev/null 2>&1; then nft delete table ip skrepa 2>/dev/null || true; nft delete table inet skrepa 2>/dev/null || true; nft delete table inet skrepa_mangle 2>/dev/null || true; fi"
         )), 15_000),
-        (root_command("ip link show wdtt0 >/dev/null 2>&1 && ip link del wdtt0 2>/dev/null || true; [ -d /etc/wdtt ] && find /etc/wdtt -mindepth 1 -maxdepth 1 ! -name passwords.json -exec rm -rf {} + 2>/dev/null || true; [ -f /etc/wdtt/passwords.json ] && chmod 600 /etc/wdtt/passwords.json 2>/dev/null || true"), 10_000),
-        (root_command("rm -f /etc/sysctl.d/99-wdtt.conf; sysctl --system >/dev/null 2>&1 || true"), 15_000),
+        (root_command("ip link show skrepa0 >/dev/null 2>&1 && ip link del skrepa0 2>/dev/null || true; [ -d /etc/skrepa ] && find /etc/skrepa -mindepth 1 -maxdepth 1 ! -name passwords.json -exec rm -rf {} + 2>/dev/null || true; [ -f /etc/skrepa/passwords.json ] && chmod 600 /etc/skrepa/passwords.json 2>/dev/null || true"), 10_000),
+        (root_command("rm -f /etc/sysctl.d/99-skrepa.conf; sysctl --system >/dev/null 2>&1 || true"), 15_000),
     ]
 }
 
@@ -294,10 +294,10 @@ pub fn build_dns_servers(dns1: &str, dns2: &str) -> String {
     )
 }
 
-/// Extracts WDTT_ADMIN_PIN exactly as DeployTab.performDeploy does.
+/// Extracts SKREPA_ADMIN_PIN exactly as DeployTab.performDeploy does.
 pub fn extract_admin_cert_pin(output: &str) -> String {
     static PIN: std::sync::OnceLock<regex::Regex> = std::sync::OnceLock::new();
-    let regex = PIN.get_or_init(|| regex::Regex::new(r"WDTT_ADMIN_PIN\|(sha256/[A-Za-z0-9+/=]+)").unwrap());
+    let regex = PIN.get_or_init(|| regex::Regex::new(r"SKREPA_ADMIN_PIN\|(sha256/[A-Za-z0-9+/=]+)").unwrap());
     regex.captures(output)
         .and_then(|captures| captures.get(1))
         .map(|value| value.as_str().to_owned())
@@ -320,10 +320,10 @@ mod deploy_helper_extra_tests {
     #[test]
     fn admin_cert_pin_extraction_matches_deploy_output_regex() {
         assert_eq!(
-            extract_admin_cert_pin("before WDTT_ADMIN_PIN|sha256/AbC+/== after"),
+            extract_admin_cert_pin("before SKREPA_ADMIN_PIN|sha256/AbC+/== after"),
             "sha256/AbC+/=="
         );
-        assert_eq!(extract_admin_cert_pin("WDTT_ADMIN_PIN|sha256/abc-_"), "sha256/abc");
+        assert_eq!(extract_admin_cert_pin("SKREPA_ADMIN_PIN|sha256/abc-_"), "sha256/abc");
         assert_eq!(extract_admin_cert_pin("no pin"), "");
     }
 
@@ -338,8 +338,8 @@ mod deploy_output_tests {
         assert_eq!(prepare_sudo_command("sudo id"), "sudo -S id");
         assert_eq!(prepare_sudo_command("sudo -S id"), "sudo -S id");
         assert_eq!(prepare_sudo_command("echo sudo"), "echo sudo");
-        assert_eq!(parse_deploy_progress_line(" WDTT_PROGRESS|0.08|Installing "), Some(DeployProgressLine { value: 0.08, message: "Installing".into() }));
-        assert_eq!(parse_stdout_line("WDTT_PROGRESS invalid"), DeployOutputLine::Suppressed);
+        assert_eq!(parse_deploy_progress_line(" SKREPA_PROGRESS|0.08|Installing "), Some(DeployProgressLine { value: 0.08, message: "Installing".into() }));
+        assert_eq!(parse_stdout_line("SKREPA_PROGRESS invalid"), DeployOutputLine::Suppressed);
         assert_eq!(parse_stderr_line("sudo: password for root"), DeployOutputLine::Suppressed);
         assert!(should_report_stdout_error("[✗] failed"));
         assert!(should_report_stdout_error("error: failed"));
@@ -351,24 +351,24 @@ mod deploy_output_tests {
 
     #[test]
     fn deploy_result_selection_matches_original_branch_order() {
-        let ok = evaluate_deploy_output("WDTT_DEPLOY_OK\nWDTT_ADMIN_PIN|sha256/abc==", "token");
+        let ok = evaluate_deploy_output("SKREPA_DEPLOY_OK\nSKREPA_ADMIN_PIN|sha256/abc==", "token");
         assert!(ok.success);
         assert_eq!(ok.admin_api_token, "token");
         assert_eq!(ok.admin_cert_pin, "sha256/abc==");
         assert_eq!(evaluate_deploy_output("CreateTUN operation not permitted error:", "token").failure, Some(DeployFailure::TunPermissionDenied));
         assert_eq!(evaluate_deploy_output("error: failed", "token").failure, Some(DeployFailure::ScriptError));
-        assert_eq!(evaluate_deploy_output("WDTT_DEPLOY_OK", "token").failure, Some(DeployFailure::MissingAdminCertPin));
-        assert_eq!(evaluate_deploy_output("WDTT_ADMIN_PIN|sha256/abc==", "token").failure, Some(DeployFailure::ServiceNotActive));
+        assert_eq!(evaluate_deploy_output("SKREPA_DEPLOY_OK", "token").failure, Some(DeployFailure::MissingAdminCertPin));
+        assert_eq!(evaluate_deploy_output("SKREPA_ADMIN_PIN|sha256/abc==", "token").failure, Some(DeployFailure::ServiceNotActive));
     }
 
     #[test]
     fn deploy_command_keeps_environment_order_and_quoting() {
         let command = build_deploy_command("admin'1", "1.1.1.1,1.0.0.1", 56000, 56001, 22, Some(56002), None);
         assert_eq!(shell_quote("admin'1"), "'admin'\"'\"'1'");
-        let admin = command.find("WDTT_ADMIN_ID=").unwrap();
-        let dns = command.find("WDTT_DNS_SERVERS=").unwrap();
-        let dtls = command.find("WDTT_DTLS_PORT=56000").unwrap();
-        let direct = command.find("WDTT_DIRECT_PORT=56002").unwrap();
+        let admin = command.find("SKREPA_ADMIN_ID=").unwrap();
+        let dns = command.find("SKREPA_DNS_SERVERS=").unwrap();
+        let dtls = command.find("SKREPA_DTLS_PORT=56000").unwrap();
+        let direct = command.find("SKREPA_DIRECT_PORT=56002").unwrap();
         assert!(admin < dns && dns < dtls && dtls < direct);
         assert!(command.contains("bash -c"));
         
@@ -379,7 +379,7 @@ mod deploy_output_tests {
     fn uninstall_sequence_has_original_timeouts_and_commands() {
         let commands = uninstall_commands(56000, 56001, 2222);
         assert_eq!(commands.iter().map(|(_, timeout)| *timeout).collect::<Vec<_>>(), vec![15_000, 30_000, 10_000, 15_000, 10_000, 15_000]);
-        assert!(commands[1].0.contains("WDTT_DTLS_PORT=56000 WDTT_WG_PORT=56001 WDTT_SSH_PORT=2222"));
+        assert!(commands[1].0.contains("SKREPA_DTLS_PORT=56000 SKREPA_WG_PORT=56001 SKREPA_SSH_PORT=2222"));
         assert!(commands[3].0.contains("10.66.0.0/16"));
         assert!(commands[4].0.contains("! -name passwords.json"));
     }

@@ -51,7 +51,7 @@ pub fn setup_full_cone_nat(wg_iface: &str) -> Result<(), String> {
                 "iptables",
                 &[
                     "-t", "nat", "-D", "POSTROUTING", "-s", WG_SERVER_CIDR, "-o",
-                    &ext_iface, "-m", "comment", "--comment", "WDTT_MANAGED", "-j",
+                    &ext_iface, "-m", "comment", "--comment", "SKREPA_MANAGED", "-j",
                     "MASQUERADE",
                 ],
             );
@@ -60,7 +60,7 @@ pub fn setup_full_cone_nat(wg_iface: &str) -> Result<(), String> {
             "iptables",
             &[
                 "-t", "nat", "-I", "POSTROUTING", "1", "-s", WG_SERVER_CIDR, "-o",
-                &ext_iface, "-m", "comment", "--comment", "WDTT_MANAGED", "-j",
+                &ext_iface, "-m", "comment", "--comment", "SKREPA_MANAGED", "-j",
                 "MASQUERADE",
             ],
         );
@@ -82,14 +82,14 @@ pub fn setup_full_cone_nat(wg_iface: &str) -> Result<(), String> {
 }
 
 fn setup_nft_nat(ext_iface: &str) {
-    run_silent("nft", &["add", "table", "ip", "wdtt"]);
+    run_silent("nft", &["add", "table", "ip", "skrepa"]);
     run_silent(
         "nft",
         &[
             "add",
             "chain",
             "ip",
-            "wdtt",
+            "skrepa",
             "postrouting",
             "{ type nat hook postrouting priority 100; }",
         ],
@@ -100,7 +100,7 @@ fn setup_nft_nat(ext_iface: &str) {
             "add",
             "rule",
             "ip",
-            "wdtt",
+            "skrepa",
             "postrouting",
             "ip",
             "saddr",
@@ -122,7 +122,7 @@ pub fn setup_raw_nat(raw_iface: &str) -> Result<(), String> {
                 "iptables",
                 &[
                     "-t", "nat", "-D", "POSTROUTING", "-s", RAW_SERVER_CIDR, "-o",
-                    &ext_iface, "-m", "comment", "--comment", "WDTT_RAW_MANAGED", "-j",
+                    &ext_iface, "-m", "comment", "--comment", "SKREPA_RAW_MANAGED", "-j",
                     "MASQUERADE",
                 ],
             );
@@ -131,21 +131,21 @@ pub fn setup_raw_nat(raw_iface: &str) -> Result<(), String> {
             "iptables",
             &[
                 "-t", "nat", "-I", "POSTROUTING", "1", "-s", RAW_SERVER_CIDR, "-o",
-                &ext_iface, "-m", "comment", "--comment", "WDTT_RAW_MANAGED", "-j",
+                &ext_iface, "-m", "comment", "--comment", "SKREPA_RAW_MANAGED", "-j",
                 "MASQUERADE",
             ],
         );
         setup_forward_rules(raw_iface);
         setup_raw_mss_clamping();
     } else if command_exists("nft") {
-        run_silent("nft", &["add", "table", "ip", "wdttraw"]);
+        run_silent("nft", &["add", "table", "ip", "skreparaw"]);
         run_silent(
             "nft",
             &[
                 "add",
                 "chain",
                 "ip",
-                "wdttraw",
+                "skreparaw",
                 "postrouting",
                 "{ type nat hook postrouting priority 100; }",
             ],
@@ -156,7 +156,7 @@ pub fn setup_raw_nat(raw_iface: &str) -> Result<(), String> {
                 "add",
                 "rule",
                 "ip",
-                "wdttraw",
+                "skreparaw",
                 "postrouting",
                 "ip",
                 "saddr",
@@ -183,7 +183,7 @@ fn setup_raw_mss_clamping() {
                 &[
                     "-t", "mangle", "-D", "FORWARD", direction, RAW_SERVER_CIDR, "-p",
                     "tcp", "-m", "tcp", "--tcp-flags", "SYN,RST", "SYN", "-m",
-                    "comment", "--comment", "WDTT_RAW_MANAGED", "-j", "TCPMSS",
+                    "comment", "--comment", "SKREPA_RAW_MANAGED", "-j", "TCPMSS",
                     "--clamp-mss-to-pmtu",
                 ],
             );
@@ -192,7 +192,7 @@ fn setup_raw_mss_clamping() {
                 &[
                     "-t", "mangle", "-I", "FORWARD", direction, RAW_SERVER_CIDR, "-p",
                     "tcp", "-m", "tcp", "--tcp-flags", "SYN,RST", "SYN", "-m",
-                    "comment", "--comment", "WDTT_RAW_MANAGED", "-j", "TCPMSS",
+                    "comment", "--comment", "SKREPA_RAW_MANAGED", "-j", "TCPMSS",
                     "--clamp-mss-to-pmtu",
                 ],
             );
@@ -201,14 +201,14 @@ fn setup_raw_mss_clamping() {
     }
 
     if command_exists("nft") {
-        run_silent("nft", &["add", "table", "inet", "wdttraw_mangle"]);
+        run_silent("nft", &["add", "table", "inet", "skreparaw_mangle"]);
         run_silent(
             "nft",
             &[
                 "add",
                 "chain",
                 "inet",
-                "wdttraw_mangle",
+                "skreparaw_mangle",
                 "forward",
                 "{ type filter hook forward priority -150; policy accept; }",
             ],
@@ -216,7 +216,7 @@ fn setup_raw_mss_clamping() {
         run_silent(
             "nft",
             &[
-                "add", "rule", "inet", "wdttraw_mangle", "forward", "ip", "saddr",
+                "add", "rule", "inet", "skreparaw_mangle", "forward", "ip", "saddr",
                 RAW_SERVER_CIDR, "tcp", "flags", "syn", "tcp", "option", "maxseg",
                 "size", "set", "rt", "mtu",
             ],
@@ -224,7 +224,7 @@ fn setup_raw_mss_clamping() {
         run_silent(
             "nft",
             &[
-                "add", "rule", "inet", "wdttraw_mangle", "forward", "ip", "daddr",
+                "add", "rule", "inet", "skreparaw_mangle", "forward", "ip", "daddr",
                 RAW_SERVER_CIDR, "tcp", "flags", "syn", "tcp", "option", "maxseg",
                 "size", "set", "rt", "mtu",
             ],
@@ -239,14 +239,14 @@ fn setup_forward_rules(wg_iface: &str) {
                 "iptables",
                 &[
                     "-D", "FORWARD", "-i", wg_iface, "-m", "comment", "--comment",
-                    "WDTT_MANAGED", "-j", "ACCEPT",
+                    "SKREPA_MANAGED", "-j", "ACCEPT",
                 ],
             );
             run_silent(
                 "iptables",
                 &[
                     "-D", "FORWARD", "-o", wg_iface, "-m", "comment", "--comment",
-                    "WDTT_MANAGED", "-j", "ACCEPT",
+                    "SKREPA_MANAGED", "-j", "ACCEPT",
                 ],
             );
         }
@@ -254,39 +254,39 @@ fn setup_forward_rules(wg_iface: &str) {
             "iptables",
             &[
                 "-A", "FORWARD", "-i", wg_iface, "-m", "comment", "--comment",
-                "WDTT_MANAGED", "-j", "ACCEPT",
+                "SKREPA_MANAGED", "-j", "ACCEPT",
             ],
         );
         run_silent(
             "iptables",
             &[
                 "-A", "FORWARD", "-o", wg_iface, "-m", "comment", "--comment",
-                "WDTT_MANAGED", "-j", "ACCEPT",
+                "SKREPA_MANAGED", "-j", "ACCEPT",
             ],
         );
         return;
     }
 
     if command_exists("nft") {
-        run_silent("nft", &["add", "table", "inet", "wdtt"]);
+        run_silent("nft", &["add", "table", "inet", "skrepa"]);
         run_silent(
             "nft",
             &[
                 "add",
                 "chain",
                 "inet",
-                "wdtt",
+                "skrepa",
                 "forward",
                 "{ type filter hook forward priority 0; policy accept; }",
             ],
         );
         run_silent(
             "nft",
-            &["add", "rule", "inet", "wdtt", "forward", "iifname", wg_iface, "accept"],
+            &["add", "rule", "inet", "skrepa", "forward", "iifname", wg_iface, "accept"],
         );
         run_silent(
             "nft",
-            &["add", "rule", "inet", "wdtt", "forward", "oifname", wg_iface, "accept"],
+            &["add", "rule", "inet", "skrepa", "forward", "oifname", wg_iface, "accept"],
         );
     }
 }
