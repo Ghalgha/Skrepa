@@ -247,7 +247,7 @@ fw_add_input_udp() {
                 iptables -I INPUT -p udp --dport "$port" -m comment --comment "$IPT_COMMENT" -j ACCEPT 2>/dev/null || true
             ;;
         nft)
-            ensure_nft_wdtt
+            ensure_nft_tables
             nft add rule inet wdtt input udp dport "$port" accept 2>/dev/null || true
             ;;
         none) ;;
@@ -271,7 +271,7 @@ fw_add_input_tcp() {
                 iptables -I INPUT -p tcp --dport "$port" -m comment --comment "$IPT_COMMENT" -j ACCEPT 2>/dev/null || true
             ;;
         nft)
-            ensure_nft_wdtt
+            ensure_nft_tables
             nft add rule inet wdtt input tcp dport "$port" accept 2>/dev/null || true
             ;;
         none) ;;
@@ -295,7 +295,7 @@ fw_add_forward() {
                 iptables -I FORWARD -o "$TUNNEL_IFACE" -m comment --comment "$IPT_COMMENT" -j ACCEPT 2>/dev/null || true
             ;;
         nft)
-            ensure_nft_wdtt
+            ensure_nft_tables
             nft add rule inet wdtt forward iifname "$TUNNEL_IFACE" accept 2>/dev/null || true
             nft add rule inet wdtt forward oifname "$TUNNEL_IFACE" accept 2>/dev/null || true
             ;;
