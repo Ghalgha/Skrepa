@@ -16,15 +16,15 @@
 
 | Файл | Совпадение в текущем файле |
 |---|---:|
-| `app/src/main/AndroidManifest.xml` | 19, 43, 52, 127, 131, 140 |
-| `app/src/main/res/xml/shortcuts.xml` | 12, 23 |
+| `app/src/main/AndroidManifest.xml` | есть |
+| `app/src/main/res/xml/shortcuts.xml` | есть |
 | `app/src/main/java/dev/skrp/client/MainActivity.kt` | есть |
 | `app/src/main/java/dev/skrp/client/TunnelWidgetProvider.kt` | есть |
 | `app/src/main/java/dev/skrp/client/NotificationHelper.kt` | есть |
 
 ### Android: импорт, экспорт, интерфейс и служебная логика
 
-| Файл | Строки |
+| Файл | Совпадение в текущем файле |
 |---|---:|
 | `app/src/main/java/dev/skrp/client/profiles/SubscriptionImport.kt` | есть |
 | `app/src/main/java/dev/skrp/client/settings/BypassShare.kt` | есть |
@@ -38,7 +38,7 @@
 
 ### Rust, серверная часть и тесты
 
-| Файл | Строки |
+| Файл | Совпадение в текущем файле |
 |---|---:|
 | `bot_links.rs` | есть |
 | `bypass_share.rs` | есть |
@@ -94,15 +94,15 @@
 
 Отдельные Android-идентификаторы и ссылки:
 
-| Файл | Строки |
+| Файл | Совпадение в текущем файле |
 |---|---:|
-| `app/src/main/AndroidManifest.xml` | 16, 19, 24, 43, 52, 127, 131, 140 |
-| `app/src/main/res/xml/shortcuts.xml` | 10, 11, 12, 21, 22, 23 |
+| `app/src/main/AndroidManifest.xml` | есть |
+| `app/src/main/res/xml/shortcuts.xml` | есть |
 | `settings.gradle.kts` | есть |
 
 ## Android: бренд, legacy-форматы и служебные идентификаторы
 
-| Файл | Строки |
+| Файл | Совпадение в текущем файле |
 |---|---:|
 | `app/src/main/java/dev/skrp/client/MainActivity.kt` | есть |
 | `app/src/main/java/dev/skrp/client/NotificationHelper.kt` | есть |
@@ -130,7 +130,7 @@
 
 ## Rust, Go, сервер и тесты
 
-| Файл | Строки |
+| Файл | Совпадение в текущем файле |
 |---|---:|
 | `bot_links.rs` | есть |
 | `bypass_share.rs` | есть |
