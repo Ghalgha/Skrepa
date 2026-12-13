@@ -20,8 +20,8 @@ object WdttLink {
             val hash = parts.drop(5).joinToString(":")
             ConnectionProfile(
                 id = UUID.randomUUID().toString(),
-                name = "Skrepa \$ip",
-                peer = "\$ip:\$dtlsPort",
+                name = "Skrepa $ip",
+                peer = "$ip:$dtlsPort",
                 vkHashes = hash,
                 workersPerHash = 9,
                 listenPort = localPort,
