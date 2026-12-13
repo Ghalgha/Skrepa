@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "WDTT"
+rootProject.name = "Skrepa"
 include(":app")

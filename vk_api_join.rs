@@ -335,7 +335,7 @@ pub fn build_authorize_url() -> String {
         b"https://oauth.vk.com/blank.html"
     ).collect::<String>();
     format!(
-        "https://oauth.vk.com/authorize?client_id=6287487&display=mobile&redirect_uri={redirect}&response_type=token&scope=messages&state=wdtt&v=5.199"
+        "https://oauth.vk.com/authorize?client_id=6287487&display=mobile&redirect_uri={redirect}&response_type=token&scope=messages&state=skrepa&v=5.199"
     )
 }
 

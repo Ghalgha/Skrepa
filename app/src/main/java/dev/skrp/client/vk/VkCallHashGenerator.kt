@@ -152,7 +152,7 @@ object VkCallHashGenerator {
             "&redirect_uri=$redirect" +
             "&response_type=token" +
             "&scope=messages" +
-            "&state=wdtt" +
+            "&state=skrepa" +
             "&v=$API_VERSION"
     }
 
