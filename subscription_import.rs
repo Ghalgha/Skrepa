@@ -99,13 +99,8 @@ fn parse_profile_array(array: &[Value]) -> Vec<ImportedConnectionProfile> {
 }
 
 fn parse_config_uri(raw: &str) -> Option<ImportedConnectionProfile> {
-    let normalized = raw
-        .replace("qwdtt:config", "qwdtt://config")
-        .replace("skrepa:config", "skrepa://config");
+    let normalized = raw.replace("qwdtt:config", "qwdtt://config");
     let uri = url::Url::parse(&normalized).ok()?;
-    if !matches!(uri.scheme(), "skrepa" | "qwdtt") {
-        return None;
-    }
     let query = uri.query().unwrap_or("").replace('+', "%2B");
     let param = |name: &str| {
         url::form_urlencoded::parse(query.as_bytes())
@@ -133,47 +128,15 @@ fn parse_config_uri(raw: &str) -> Option<ImportedConnectionProfile> {
     })
 }
 
-fn parse_legacy_wdtt(raw: &str) -> Option<ImportedConnectionProfile> {
-    let parts: Vec<&str> = raw.trim().strip_prefix("wdtt://")?.split(':').collect();
-    if parts.len() < 6 {
-        return None;
-    }
-    let ip = parts[0];
-    let dtls_port = parts[1];
-    let listen_port = parts[3].parse::<i32>().unwrap_or(9000);
-    let password = parts[4];
-    let hashes = parts[5..].join(":");
-    Some(ImportedConnectionProfile {
-        id: Uuid::new_v4().to_string(),
-        name: format!("Skrepa {ip}"),
-        peer: format!("{ip}:{dtls_port}"),
-        vk_hashes: hashes.clone(),
-        workers_per_hash: 9,
-        listen_port,
-        password: password.to_owned(),
-        traffic_mb: 0.0,
-        group_id: String::new(),
-        use_global_hashes: hashes.trim().is_empty(),
-        diag_key: String::new(),
-    })
-}
-
-/// Parses JSON, Base64, Skrepa, qwdtt and legacy wdtt profile payloads.
+/// Parses the same JSON, Base64 and qwdtt URI formats as the Android SubscriptionImport parser.
 pub fn parse_payload(raw_text: &str) -> Option<ParsedRemoteSubscription> {
     let trimmed = raw_text.trim();
     if trimmed.is_empty() {
         return None;
     }
 
-    if trimmed.starts_with("wdtt://") {
-        return parse_legacy_wdtt(trimmed).map(ParsedRemoteSubscription::single);
-    }
-    if trimmed.starts_with("skrepa:") || trimmed.starts_with("qwdtt:") {
-        return parse_config_uri(trimmed).map(ParsedRemoteSubscription::single);
-    }
-
     let mut json_text = trimmed.to_owned();
-    if !trimmed.starts_with('[') && !trimmed.starts_with('{') {
+    if !trimmed.starts_with('[') && !trimmed.starts_with('{') && !trimmed.starts_with("qwdtt:") {
         let compact: String = trimmed.chars().filter(|ch| !ch.is_ascii_whitespace()).collect();
         let decoded = base64::engine::general_purpose::STANDARD.decode(&compact)
             .or_else(|_| base64::engine::general_purpose::STANDARD_NO_PAD.decode(&compact));

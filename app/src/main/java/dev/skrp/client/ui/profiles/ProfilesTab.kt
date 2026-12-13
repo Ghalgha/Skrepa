@@ -121,8 +121,6 @@ fun ProfilesTab(
     onProfileApplied: () -> Unit = {},
     importFileUri: android.net.Uri? = null,
     onImportHandled: () -> Unit = {},
-    importLinkText: String? = null,
-    onLinkImportHandled: () -> Unit = {},
     requestCreateProfile: Boolean = false,
     onCreateProfileHandled: () -> Unit = {}
 ) {
@@ -447,21 +445,6 @@ fun ProfilesTab(
             Toast.makeText(context, "Ошибка чтения файла: ${e.message}", Toast.LENGTH_SHORT).show()
         }
         onImportHandled()
-    }
-
-    LaunchedEffect(importLinkText) {
-        val link = importLinkText ?: return@LaunchedEffect
-        val parsed = parseMultipleConfigs(link)
-        if (parsed != null) {
-            if (parsed.profiles.size == 1) {
-                scannedProfile = parsed.profiles.first()
-            } else {
-                scannedMultipleProfiles = parsed
-            }
-        } else {
-            Toast.makeText(context, "Неверный формат ссылки", Toast.LENGTH_LONG).show()
-        }
-        onLinkImportHandled()
     }
 
     LaunchedEffect(profiles) {
@@ -2080,6 +2063,105 @@ fun ProfilesTab(
 }
 
 
+private fun parseQrConfig(rawText: String): ConnectionProfile? {
+    val trimmed = rawText.trim()
+    if (trimmed.isEmpty()) return null
+
+    // 0. Try the legacy original scheme
+    if (trimmed.startsWith("wdtt://")) {
+        try {
+            // wdtt://<server_ip>:<dtls_port>:<wg_port>:<local_port>:<password>:<vk_hash>
+            val parts = trimmed.removePrefix("wdtt://").split(":")
+            if (parts.size >= 6) {
+                val ip = parts[0]
+                val dtlsPort = parts[1]
+                val localPort = parts[3].toIntOrNull() ?: 9000
+                val pass = parts[4]
+                val hash = parts.drop(5).joinToString(":")
+                return ConnectionProfile(
+                    id = UUID.randomUUID().toString(),
+                    name = "Skrepa $ip",
+                    peer = "$ip:$dtlsPort",
+                    vkHashes = hash,
+                    workersPerHash = 9,
+                    listenPort = localPort,
+                    password = pass
+                )
+            }
+        } catch (e: Exception) {
+            // continue parsing if failed
+        }
+    }
+
+    // 1. Try URL scheme
+    if (trimmed.startsWith("qwdtt://config") || trimmed.startsWith("qwdtt:config")) {
+        try {
+            val uri = android.net.Uri.parse(trimmed.replace("qwdtt:config", "qwdtt://config"))
+            val name = uri.getQueryParameter("name") ?: "QR Профиль"
+            val peerRaw = uri.getQueryParameter("peer") ?: return null
+            val dtlsPortParam = uri.getQueryParameter("dtls_port") ?: uri.getQueryParameter("server_port")
+            val peer = if (dtlsPortParam != null) {
+                PeerAddress.ensurePort(peerRaw, dtlsPortParam.toIntOrNull()?.coerceIn(1, 65535) ?: 56000)
+            } else {
+                peerRaw
+            }
+            val hashes = uri.getQueryParameter("hashes") ?: ""
+            val workers = uri.getQueryParameter("workers")?.toIntOrNull() ?: 18
+            val port = uri.getQueryParameter("port")?.toIntOrNull() ?: 9000
+            val pass = uri.getQueryParameter("pass") ?: ""
+            return ConnectionProfile(
+                id = UUID.randomUUID().toString(),
+                name = name,
+                peer = peer,
+                vkHashes = hashes,
+                workersPerHash = workers,
+                listenPort = port,
+                password = pass,
+                diagKey = uri.getQueryParameter("dk").orEmpty().trim()
+            )
+        } catch (e: Exception) {
+            // fallback
+        }
+    }
+
+    // 2. Try JSON (raw or base64)
+    var jsonStr = trimmed
+    if (!trimmed.startsWith("{")) {
+        try {
+            val decodedBytes = android.util.Base64.decode(trimmed, android.util.Base64.DEFAULT)
+            jsonStr = String(decodedBytes, Charsets.UTF_8).trim()
+        } catch (e: Exception) {
+            // not base64
+        }
+    }
+
+    if (jsonStr.startsWith("{")) {
+        try {
+            val jsonObj = JSONObject(jsonStr)
+            val name = jsonObj.optString("name", "QR Профиль")
+            val peer = jsonObj.getString("peer")
+            val hashes = jsonObj.optString("hashes", jsonObj.optString("vkHashes", ""))
+            val workers = jsonObj.optInt("workers", jsonObj.optInt("workersPerHash", 18))
+            val port = jsonObj.optInt("port", jsonObj.optInt("listenPort", 9000))
+            val pass = jsonObj.optString("password", jsonObj.optString("pass", ""))
+            return ConnectionProfile(
+                id = UUID.randomUUID().toString(),
+                name = name,
+                peer = peer,
+                vkHashes = hashes,
+                workersPerHash = workers,
+                listenPort = port,
+                password = pass,
+                diagKey = jsonObj.optString("diagKey", jsonObj.optString("dk", "")).trim()
+            )
+        } catch (e: Exception) {
+            // invalid json
+        }
+    }
+
+    return null
+}
+
 private data class ParsedSubscription(
     val profiles: List<ConnectionProfile>,
     val suggestedName: String? = null,
@@ -2090,7 +2172,10 @@ private data class ParsedSubscription(
 )
 
 private fun parseMultipleConfigs(rawText: String): ParsedSubscription? {
-    val parsed = dev.skrp.client.SubscriptionImport.parsePayload(rawText) ?: return null
+    val parsed = dev.skrp.client.SubscriptionImport.parsePayload(rawText) ?: run {
+        val single = parseQrConfig(rawText) ?: return null
+        return ParsedSubscription(profiles = listOf(single), suggestedName = single.name)
+    }
     return ParsedSubscription(
         profiles = parsed.profiles,
         suggestedName = parsed.subscriptionName,

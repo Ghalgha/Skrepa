@@ -79,7 +79,7 @@ pub fn build_config_link<D: ServerDiagnostics>(
         query.push('=');
         query.push_str(&go_query_escape(&value));
     }
-    format!("skrepa://config?{query}")
+    format!("qwdtt://config?{query}")
 }
 
 #[derive(Serialize)]
@@ -202,7 +202,7 @@ mod source_link_compatibility_tests {
             &TestDiagnostics,
         );
         let url = url::Url::parse(&link).unwrap();
-        assert_eq!(url.scheme(), "skrepa");
+        assert_eq!(url.scheme(), "qwdtt");
         assert_eq!(url.host_str(), Some("config"));
         let query: std::collections::HashMap<_, _> = url.query_pairs().into_owned().collect();
         assert_eq!(query.get("peer").map(String::as_str), Some("203.0.113.5:56010"));
