@@ -467,8 +467,8 @@ fun DeployScreen(initialServerId: String?, onBack: () -> Unit) {
             Spacer(modifier = Modifier.width(8.dp))
             Text(
                 when {
-                    deploySecretsMissing && manualPorts -> "Секреты — укажите пароль WDTT, порты"
-                    deploySecretsMissing -> "Секреты — нужен пароль WDTT"
+                    deploySecretsMissing && manualPorts -> "Секреты — укажите пароль Skrepa, порты"
+                    deploySecretsMissing -> "Секреты — нужен пароль Skrepa"
                     manualPorts -> "Секреты (BOT, Пароли, Порты)"
                     else -> "Секреты (BOT, Пароли)"
                 },
@@ -1401,8 +1401,8 @@ private suspend fun performDeploy(
             DeployManager.stopDeploy("Ошибка настройки защищённой админ-панели")
             return@withContext DeployResult(false)
         } else {
-            DeployManager.writeError("WDTT service did not become active")
-            DeployManager.stopDeploy("Сервис WDTT не запустился")
+            DeployManager.writeError("Skrepa service did not become active")
+            DeployManager.stopDeploy("Сервис Skrepa не запустился")
             return@withContext DeployResult(false)
         }
 
@@ -1553,7 +1553,7 @@ private suspend fun performUninstall(
             timeout = 15000L
         )
 
-        onProgress(0.75f, "Удаление WDTT-интерфейса...")
+        onProgress(0.75f, "Удаление интерфейса Skrepa...")
         ssh.exec(
             rootCommand(
                 "ip link show wdtt0 >/dev/null 2>&1 && ip link del wdtt0 2>/dev/null || true; " +
@@ -1762,13 +1762,13 @@ fun UninstallConfirmDialog(onDismiss: () -> Unit, onConfirm: () -> Unit) {
         ) {
             Column(modifier = Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Text(
-                    "Удаление WDTT с сервера",
+                    "Удаление Skrepa с сервера",
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.error
                 )
                 Text(
-                    "Будут удалены: бинарник, systemd-сервис, бот, конфигурация WDTT и только помеченные правила firewall/NAT для WDTT.\n\nЭто действие необратимо.",
+                    "Будут удалены: бинарник, systemd-сервис, бот, конфигурация Skrepa и только помеченные правила firewall/NAT для WDTT.\n\nЭто действие необратимо.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

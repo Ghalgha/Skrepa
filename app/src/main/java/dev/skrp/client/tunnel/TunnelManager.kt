@@ -299,12 +299,12 @@ object TunnelManager {
     }
 
     fun start(context: Context, params: TunnelParams, isSwitching: Boolean = false, forceStart: Boolean = false) {
-        android.util.Log.d("WDTT", "TunnelManager.start() called. isSwitching=$isSwitching, forceStart=$forceStart, running=${running.value}, connecting=${isConnecting.value}")
+        android.util.Log.d("Skrepa", "TunnelManager.start() called. isSwitching=$isSwitching, forceStart=$forceStart, running=${running.value}, connecting=${isConnecting.value}")
         synchronized(startGate) {
             if (running.value && !isSwitching) return
             // Повторный START (сервис/UI) не должен убивать текущий вход в звонок.
             if (!isSwitching && startJob?.isActive == true) {
-                android.util.Log.d("WDTT", "start() ignored: connect already in progress")
+                android.util.Log.d("Skrepa", "start() ignored: connect already in progress")
                 return
             }
         }
@@ -361,7 +361,7 @@ object TunnelManager {
 
         synchronized(startGate) {
             if (!isSwitching && startJob?.isActive == true) {
-                android.util.Log.d("WDTT", "start() ignored after prepare: already in progress")
+                android.util.Log.d("Skrepa", "start() ignored after prepare: already in progress")
                 return
             }
             startJob = scope.launch {
@@ -1751,7 +1751,7 @@ object TunnelManager {
         if (!force && isConnecting.value && !running.value) {
             val age = System.currentTimeMillis() - connectingStartedAtMs
             if (age in 0 until CONNECT_STOP_GRACE_MS) {
-                android.util.Log.w("WDTT", "Ignoring STOP during connect grace (${age}ms)")
+                android.util.Log.w("Skrepa", "Ignoring STOP during connect grace (${age}ms)")
                 return
             }
         }

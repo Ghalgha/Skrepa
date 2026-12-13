@@ -856,7 +856,7 @@ private fun PasswordDetailsSheet(
             )
             if (wdttLink.isNotEmpty()) {
                 LinkRow(
-                    label = "Ссылка WDTT (легаси)",
+                    label = "Ссылка старого формата",
                     value = wdttLink,
                     onCopy = {
                         clipboard.setText(AnnotatedString(wdttLink))

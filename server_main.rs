@@ -993,7 +993,7 @@ pub async fn run() -> Result<(), String> {
     ).map_err(|error| format!("[CONFIG] Telegram Bot Token: {error}"))?;
 
     crate::server_log!("══════════════════════════════════════════");
-    crate::server_log!("   WDTT Server v2 (Multi-User)");
+    crate::server_log!("   Skrepa Server v2 (Multi-User)");
     crate::server_log!("══════════════════════════════════════════");
 
     crate::server_runtime::init_db(
