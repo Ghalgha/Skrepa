@@ -1,6 +1,6 @@
 #!/bin/bash
 # ==============================================================================
-#  WDTT VPN Server — Универсальный установщик для VPS
+#  Skrepa VPN Server — Универсальный установщик для VPS
 #  Поддержка: Debian 11+, Ubuntu 20.04+, CentOS/RHEL/Fedora/AlmaLinux/Rocky
 #  Версия: 3.2  |  Дата: 2026-05-13
 #  NAT:  MASQUERADE через iptables
@@ -378,13 +378,13 @@ cleanup_config_dir_keep_access_db() {
 }
 
 # ══════════════════════════════════════════════════════════════════════════════
-#  WDTT VPN SERVER DEPLOYMENT
+#  Skrepa VPN SERVER DEPLOYMENT
 # ══════════════════════════════════════════════════════════════════════════════
 
-# ─── Очистка старого WDTT ─────────────────────────────────────────────────────
+# ─── Очистка старой установки Skrepa ─────────────────────────────────────────
 wdtt_cleanup() {
     prog 0.05 "Очистка..."
-    echo "🧹 Очистка старой установки WDTT..."
+    echo "🧹 Очистка старой установки Skrepa..."
 
     systemctl unmask wdtt 2>/dev/null || true
     systemctl stop wdtt 2>/dev/null || true
@@ -393,10 +393,10 @@ wdtt_cleanup() {
     systemctl daemon-reload 2>/dev/null || true
     pkill -x wdtt-server 2>/dev/null || killall wdtt-server 2>/dev/null || true
 
-    # Удаляем только собственный интерфейс WDTT.
+    # Удаляем только собственный интерфейс Skrepa.
     ip link show "$WDTT_IFACE" >/dev/null 2>&1 && ip link del "$WDTT_IFACE" 2>/dev/null || true
 
-    # Удаляем старые правила NAT для WDTT подсети
+    # Удаляем старые правила NAT для подсети Skrepa
     fw_cleanup_wdtt_rules "$(detect_wan_interface)"
 
     rm -f /usr/local/bin/wdtt-server 2>/dev/null || true
@@ -437,7 +437,7 @@ setup_nat_and_firewall() {
 
     log_info "WAN-интерфейс: $iface"
 
-    # === WDTT порты ===
+    # === Порты Skrepa ===
     fw_add_input_udp "$DTLS_PORT"   # 56000 — DTLS сервер
     fw_add_input_tcp "$DTLS_PORT"   # 56000 — API (TCP)
     fw_restrict_wg_to_loopback
@@ -517,7 +517,7 @@ setup_server_secrets() {
     rm -f /tmp/wdtt-bot.token
 }
 
-# ─── Systemd-сервис WDTT ─────────────────────────────────────────────────────
+# ─── Systemd-сервис Skrepa ─────────────────────────────────────────────────────
 setup_wdtt_service() {
     prog 0.75 "Сервис..."
     echo "🔧 Создание systemd-сервиса WDTT..."
@@ -548,7 +548,7 @@ setup_wdtt_service() {
 
     cat > /etc/systemd/system/wdtt.service << WDTTSVC
 [Unit]
-Description=WDTT VPN Server
+Description=Skrepa VPN Server
 After=network.target network-online.target
 Wants=network-online.target
 
@@ -572,10 +572,10 @@ WDTTSVC
     echo "✓ Сервис wdtt.service создан и включён"
 }
 
-# ─── Запуск WDTT ─────────────────────────────────────────────────────────────
+# ─── Запуск Skrepa ───────────────────────────────────────────────────────────
 start_wdtt() {
     prog 0.90 "Запуск..."
-    echo "🚀 Запуск WDTT VPN Server..."
+    echo "🚀 Запуск Skrepa VPN Server..."
 
     if [ ! -f /usr/local/bin/wdtt-server ]; then
         echo "⚠ wdtt-server не установлен — запуск пропущен"
@@ -615,7 +615,7 @@ start_wdtt() {
 
 # ─── Команда: uninstall ──────────────────────────────────────────────────────
 do_uninstall() {
-    log_step "Удаление WDTT..."
+    log_step "Удаление Skrepa..."
 
     systemctl stop wdtt 2>/dev/null || true
     systemctl disable wdtt 2>/dev/null || true
@@ -637,7 +637,7 @@ do_uninstall() {
 
 # ─── Команда: status ─────────────────────────────────────────────────────────
 do_status() {
-    echo "Статус WDTT:"
+    echo "Статус Skrepa:"
     echo ""
     if systemctl is-active wdtt &>/dev/null; then
         log_info "Сервис: АКТИВЕН"
@@ -650,9 +650,9 @@ do_status() {
         log_warn "Бинарник: НЕ найден"
     fi
     if ip link show "$WDTT_IFACE" &>/dev/null; then
-        log_info "WDTT интерфейс ($WDTT_IFACE): активен"
+        log_info "Интерфейс Skrepa ($WDTT_IFACE): активен"
     else
-        log_warn "WDTT интерфейс ($WDTT_IFACE): не активен"
+        log_warn "Интерфейс Skrepa ($WDTT_IFACE): не активен"
     fi
 }
 
@@ -661,7 +661,7 @@ do_status() {
 # ══════════════════════════════════════════════════════════════════════════════
 main() {
     echo "╔══════════════════════════════════════════════════════════════╗"
-    echo "║       WDTT VPN Server — Installer v${SCRIPT_VERSION}                    ║"
+    echo "║       Skrepa VPN Server — Installer v${SCRIPT_VERSION}                    ║"
     echo "║       DTLS: ${DTLS_PORT}  |  WG: ${WG_PORT}  |  SSH: ${SSH_PORT}       ║"
     echo "╚══════════════════════════════════════════════════════════════╝"
 
@@ -677,7 +677,7 @@ main() {
     validate_dns_servers
 
     mkdir -p "$(dirname "$LOG_FILE")"
-    echo "=== WDTT Installer v${SCRIPT_VERSION} — $(date) ===" >> "$LOG_FILE"
+    echo "=== Skrepa Installer v${SCRIPT_VERSION} — $(date) ===" >> "$LOG_FILE"
 
     detect_os
     install_prerequisites
