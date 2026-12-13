@@ -1151,6 +1151,8 @@ JSON-представления имеют разные наборы полей:
 | Источник JSON | Поля, которые записываются |
 |---|---|
 | Android ExportProfileSheet (.conf) | `name`, `peer`, `vkHashes`, `workersPerHash`, `listenPort`, `password`, необязательный `diagKey` |
+| Android экспорт группы в JSON | корневой `subscriptionName` и `profiles[]`; элементы: `id`, `name`, `peer`, `vkHashes`, `workersPerHash`, `listenPort`, `password`; без `diagKey` и `trafficMb` |
+| Android экспорт всех профилей в ZIP (`profiles.json`) | JSON-массив; элементы: `id`, `name`, `peer`, `vkHashes`, `workersPerHash`, `listenPort`, `password`, `groupName`; без `diagKey` и `trafficMb` |
 | Серверный bot .conf | `name`, `peer`, `vkHashes`, `workersPerHash`, `listenPort`, `password`, `diagKey`, необязательные ненулевые `rawPort` и `directPort` |
 | JSON подписки | корневые метаданные подписки и массив `profiles[]` либо `servers[]`; элементы могут дополнительно содержать `trafficMb`/`trafficUsedMb` |
 
