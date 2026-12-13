@@ -9,7 +9,7 @@ import org.json.JSONObject
  * Обмен настройками обхода VPN (домены/IP и/или исключения приложений).
  */
 object BypassShare {
-    const val FORMAT = "qwdtt-bypass"
+    const val FORMAT = "skrepa-bypass"
     const val FORMAT_VERSION = 1
 
     enum class Scope {

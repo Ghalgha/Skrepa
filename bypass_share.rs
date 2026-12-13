@@ -1,6 +1,6 @@
 use serde_json::Value;
 
-pub const FORMAT: &str = "qwdtt-bypass";
+pub const FORMAT: &str = "skrepa-bypass";
 pub const FORMAT_VERSION: u32 = 1;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -236,7 +236,7 @@ mod tests {
 
     #[test]
     fn peek_handles_json_and_plain_text_like_source() {
-        let json = peek(r#"{"format":"qwdtt-bypass","bypassRoutes":"example.com\n1.2.3.4","excludedApps":"a, b,,","isWhitelist":true}"#);
+        let json = peek(r#"{"format":"skrepa-bypass","bypassRoutes":"example.com\n1.2.3.4","excludedApps":"a, b,,","isWhitelist":true}"#);
         assert_eq!(json.routes_count, 2);
         assert_eq!(json.apps_count, 2);
         assert!(json.has_routes && json.has_apps && json.is_whitelist);
