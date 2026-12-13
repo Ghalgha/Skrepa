@@ -53,7 +53,7 @@ fun ExportProfileSheet(
         val hashesEsc = URLEncoder.encode(profile.vkHashes, "UTF-8")
         val passEsc = URLEncoder.encode(profile.password, "UTF-8")
         val dkPart = if (profile.diagKey.isNotBlank()) "&dk=" + URLEncoder.encode(profile.diagKey, "UTF-8") else ""
-        "qwdtt://config?name=$nameEsc&peer=$peerEsc&hashes=$hashesEsc&workers=${profile.workersPerHash}&port=${profile.listenPort}&pass=$passEsc$dkPart"
+        skrepa://config?name=$nameEsc&peer=$peerEsc&hashes=$hashesEsc&workers=${profile.workersPerHash}&port=${profile.listenPort}&pass=$passEsc$dkPart"
     }
 
     LaunchedEffect(link) {

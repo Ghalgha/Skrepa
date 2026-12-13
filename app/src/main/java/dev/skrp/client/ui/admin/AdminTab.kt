@@ -782,7 +782,7 @@ private fun PasswordDetailsSheet(
             if (entry.rawPort > 0) append("&raw=").append(entry.rawPort)
             if (entry.directPort > 0) append("&direct=").append(entry.directPort)
         }
-        "qwdtt://config?name=$nameEsc&peer=$peerEsc&hashes=$hashesEsc&workers=18&port=9000&pass=$passEsc$extra"
+        skrepa://config?name=$nameEsc&peer=$peerEsc&hashes=$hashesEsc&workers=18&port=9000&pass=$passEsc$extra"
     }
     val legacyLink = remember(entry, host, port) {
         // wdtt://<server_ip>:<dtls_port>:<wg_port>:<local_port>:<password>:<vk_hash>

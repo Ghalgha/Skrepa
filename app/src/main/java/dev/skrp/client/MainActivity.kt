@@ -118,8 +118,9 @@ class MainActivity : ComponentActivity() {
         // Статическая ссылка на текущую Activity
         var currentActivity: MainActivity? = null
 
-        // URI файла старого формата, ожидающего импорта
+        // Файлы и текстовые профильные ссылки имеют разные входные маршруты.
         val pendingFileUri = mutableStateOf<Uri?>(null)
+        val pendingProfileLinkText = mutableStateOf<String?>(null)
 
     }
 
@@ -134,9 +135,16 @@ class MainActivity : ComponentActivity() {
             AppShortcuts.ACTION_START_TUNNEL -> startTunnelFromShortcut()
             AppShortcuts.ACTION_STOP_TUNNEL -> TunnelControl.stop(applicationContext)
             Intent.ACTION_VIEW -> {
-                val uri = intent.data
-                if (uri != null) {
-                    pendingFileUri.value = uri
+                val uri = intent.data ?: return
+                when (uri.scheme?.lowercase()) {
+                    "skrepa", "qwdtt", "wdtt" -> {
+                        pendingFileUri.value = null
+                        pendingProfileLinkText.value = uri.toString()
+                    }
+                    "content", "file" -> {
+                        pendingProfileLinkText.value = null
+                        pendingFileUri.value = uri
+                    }
                 }
             }
         }
@@ -322,8 +330,9 @@ fun MainScreen(
     }
 
     val pendingFileUri = MainActivity.pendingFileUri.value
-    LaunchedEffect(pendingFileUri) {
-        if (pendingFileUri != null) {
+    val pendingProfileLinkText = MainActivity.pendingProfileLinkText.value
+    LaunchedEffect(pendingFileUri, pendingProfileLinkText) {
+        if (pendingFileUri != null || pendingProfileLinkText != null) {
             selectedTab = 2
         }
     }
@@ -519,6 +528,8 @@ fun MainScreen(
                             onProfileApplied = { selectedTab = 0 },
                             importFileUri = MainActivity.pendingFileUri.value,
                             onImportHandled = { MainActivity.pendingFileUri.value = null },
+                            importLinkText = MainActivity.pendingProfileLinkText.value,
+                            onLinkImportHandled = { MainActivity.pendingProfileLinkText.value = null },
                             requestCreateProfile = requestCreateProfile,
                             onCreateProfileHandled = { requestCreateProfile = false }
                         )

@@ -55,18 +55,18 @@ object SubscriptionImport {
         val trimmed = rawText.trim()
         if (trimmed.isEmpty()) return null
 
+        if (ProfileUriParser.isSupportedLink(trimmed)) {
+            val single = ProfileUriParser.parse(trimmed) ?: return null
+            return ParsedRemoteSubscription(profiles = listOf(single), subscriptionName = single.name)
+        }
+
         var jsonStr = trimmed
-        if (!trimmed.startsWith("[") && !trimmed.startsWith("{") && !trimmed.startsWith("qwdtt:")) {
+        if (!trimmed.startsWith("[") && !trimmed.startsWith("{")) {
             try {
                 val decoded = android.util.Base64.decode(trimmed, android.util.Base64.DEFAULT)
                 jsonStr = String(decoded, Charsets.UTF_8).trim()
             } catch (_: Exception) {
             }
-        }
-
-        if (jsonStr.startsWith("qwdtt://config") || jsonStr.startsWith("qwdtt:config")) {
-            val single = parseConfigUri(jsonStr) ?: return null
-            return ParsedRemoteSubscription(profiles = listOf(single), subscriptionName = single.name)
         }
 
         var description = ""
@@ -165,28 +165,4 @@ object SubscriptionImport {
         )
     }
 
-    private fun parseConfigUri(trimmed: String): ConnectionProfile? {
-        return try {
-            val uri = android.net.Uri.parse(trimmed.replace("qwdtt:config", "qwdtt://config"))
-            val name = uri.getQueryParameter("name") ?: "QR Профиль"
-            val peer = uri.getQueryParameter("peer") ?: return null
-            val hashes = uri.getQueryParameter("hashes") ?: ""
-            val workers = uri.getQueryParameter("workers")?.toIntOrNull() ?: 9
-            val port = uri.getQueryParameter("port")?.toIntOrNull() ?: 9000
-            val pass = uri.getQueryParameter("pass") ?: uri.getQueryParameter("password") ?: ""
-            ConnectionProfile(
-                id = UUID.randomUUID().toString(),
-                name = name,
-                peer = peer,
-                vkHashes = hashes,
-                workersPerHash = workers,
-                listenPort = port,
-                password = pass,
-                useGlobalHashes = hashes.isBlank(),
-                diagKey = uri.getQueryParameter("dk").orEmpty().trim()
-            )
-        } catch (_: Exception) {
-            null
-        }
-    }
 }
