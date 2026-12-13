@@ -4,8 +4,10 @@ import dev.skrp.client.ConnectionProfile
 import java.util.UUID
 
 /** Parser for the positional legacy wdtt:// profile-link format. */
-object WdttLink {
-    fun parse(rawText: String): ConnectionProfile? {
+object WdttLink : ProfileLinkParser {
+    override val schemes: Set<String> = setOf("wdtt")
+
+    override fun parseSingleProfileUri(rawText: String): ConnectionProfile? {
         val trimmed = rawText.trim()
         if (!trimmed.startsWith("wdtt://")) return null
 

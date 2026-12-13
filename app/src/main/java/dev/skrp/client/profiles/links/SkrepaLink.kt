@@ -11,7 +11,7 @@ import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.SecretKeySpec
 
 /** Versioned encrypted Skrepa profile links. */
-object SkrepaLink {
+object SkrepaLink : ProfileLinkParser {
     private const val SCHEME_PREFIX = "skrepa://"
     private const val FORMAT_VERSION = 1
     private const val KEY_SEED = "skrepa-profile-link-key-v1"
@@ -20,6 +20,10 @@ object SkrepaLink {
     private val key: SecretKeySpec by lazy {
         SecretKeySpec(MessageDigest.getInstance("SHA-256").digest(KEY_SEED.toByteArray(Charsets.UTF_8)), "AES")
     }
+
+    override val schemes: Set<String> = setOf("skrepa")
+
+    override fun parsePrimaryUriPayload(rawText: String): ConnectionProfile? = parseLink(rawText)
 
     fun createLink(profile: ConnectionProfile): String {
         require(profile.name.isNotBlank()) { "Profile name is empty" }

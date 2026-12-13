@@ -3,17 +3,25 @@ package dev.skrp.client.profiles.links
 import dev.skrp.client.ConnectionProfile
 
 /**
- * Dispatches supported profile-link formats to their independent parsers.
- * The three link formats currently produce profiles for the Skrepa backend.
+ * Dispatches link payloads to independently registered parsers.
+ *
+ * This dispatcher handles links that produce a profile for the native Skrepa
+ * transport. Parsers retain separate entry points where legacy import routes
+ * have different contracts.
  */
 object ConnectionDispatcher {
     fun parsePrimaryUriPayload(rawText: String): ConnectionProfile? =
-        SkrepaLink.parseLink(rawText) ?: QwdttLink.parsePrimaryUriPayload(rawText)
+        ProfileLinkRegistry.snapshot().firstNotNullOfOrNull {
+            it.parsePrimaryUriPayload(rawText)
+        }
 
     fun parseSingleProfileUri(rawText: String): ConnectionProfile? =
-        WdttLink.parse(rawText) ?: QwdttLink.parseSingleProfileUri(rawText)
+        ProfileLinkRegistry.snapshot().firstNotNullOfOrNull {
+            it.parseSingleProfileUri(rawText)
+        }
 
-    /** HTTP(S) subscription bodies retain the qwdtt-only URI contract. */
     fun parseHttpSubscriptionUriPayload(rawText: String): ConnectionProfile? =
-        QwdttLink.parsePrimaryUriPayload(rawText)
+        ProfileLinkRegistry.snapshot().firstNotNullOfOrNull {
+            it.parseHttpSubscriptionUriPayload(rawText)
+        }
 }

@@ -7,8 +7,10 @@ import dev.skrp.client.PeerAddress
 import java.util.UUID
 
 /** Parser for the qwdtt://config profile-link format. */
-object QwdttLink {
-    fun parsePrimaryUriPayload(rawText: String): ConnectionProfile? {
+object QwdttLink : ProfileLinkParser {
+    override val schemes: Set<String> = setOf("qwdtt")
+
+    override fun parsePrimaryUriPayload(rawText: String): ConnectionProfile? {
         val trimmed = rawText.trim()
         if (trimmed.isEmpty()) return null
 
@@ -27,7 +29,7 @@ object QwdttLink {
         return parsePrimaryUri(candidate)
     }
 
-    fun parseSingleProfileUri(rawText: String): ConnectionProfile? {
+    override fun parseSingleProfileUri(rawText: String): ConnectionProfile? {
         val trimmed = rawText.trim()
         if (!trimmed.startsWith("qwdtt://config") && !trimmed.startsWith("qwdtt:config")) return null
 
@@ -59,6 +61,9 @@ object QwdttLink {
             null
         }
     }
+
+    override fun parseHttpSubscriptionUriPayload(rawText: String): ConnectionProfile? =
+        parsePrimaryUriPayload(rawText)
 
     private fun parsePrimaryUri(rawText: String): ConnectionProfile? {
         return try {
