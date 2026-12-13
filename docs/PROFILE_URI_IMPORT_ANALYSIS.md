@@ -155,7 +155,7 @@ SubscriptionImport.fetch(url):
 - вызывает parsePayload();
 - отклоняет результат с пустым списком профилей.
 
-В Android User-Agent — qWDTT-Subscription/1.0; в Rust — Skrepa-Subscription/1.0. Это брендинговое различие, а не различие формата подписки.
+User-Agent различается по реализации: в исходном Kotlin — `qWDTT-Subscription/1.0`; в целевом Kotlin и в Rust `subscription_import.rs` — `Skrepa-Subscription/1.0`. Это брендинговое различие, а не различие формата подписки.
 
 ### 3.2. Файл через системный выборщик
 
@@ -337,7 +337,8 @@ parseMultipleConfigs(rawText) сначала вызывает SubscriptionImport
 - package/import references переведены с com.wdtt.client на dev.skrp.client;
 - брендовое имя в legacy-профиле изменено с WDTT <ip> на Skrepa <ip>;
 - текстовые подсказки и подписи интерфейса переименованы;
-- User-Agent загрузчика подписки изменён с qWDTT-Subscription/1.0 на Skrepa-Subscription/1.0.
+- User-Agent загрузчика подписки в целевом Kotlin изменён с `qWDTT-Subscription/1.0` на `Skrepa-Subscription/1.0`; Rust `subscription_import.rs` также использует `Skrepa-Subscription/1.0`.
+- Функция URI-парсера переименована с `parseQwdttUri()` в `parseConfigUri()`; вызов переименован согласованно, грамматика и извлекаемые поля не изменены.
 
 В проверенных участках не обнаружено изменения грамматики wdtt://, параметров qwdtt://config, порядка вызова парсеров или поведения файлового/буферного/QR-импорта.
 
@@ -532,14 +533,14 @@ Manifest содержит широкие фильтры для `content://` и �
 
 По соответствующим проверенным участкам:
 
-| Область | Исходник | Rust-перенос | Вывод |
+| Область | Исходник | Целевой проект | Вывод |
 |---|---|---|---|
 | Основной URI в ExportProfileSheet | qwdtt | qwdtt | формат сохранён |
 | Legacy parser в ProfilesTab | wdtt | wdtt | логика сохранена |
 | Основной parser в SubscriptionImport | qwdtt | qwdtt | логика сохранена |
 | Порядок parseMultipleConfigs | SubscriptionImport → fallback ProfilesTab | тот же | сохранён |
 | Legacy имя профиля | WDTT + IP | Skrepa + IP | брендинговая замена |
-| Subscription User-Agent | qWDTT | Skrepa | брендинговая замена |
+| Subscription User-Agent | исходный Kotlin: `qWDTT`; целевой Kotlin и Rust fetch: `Skrepa` | `Skrepa` | брендинговая замена; целевой Kotlin и Rust используют одинаковое значение |
 | Manifest file extension | .qwdtt | .skrepa | изменение ассоциации файла |
 | Deep-link schemes | отсутствуют | отсутствуют | внешнее открытие не добавлено |
 | Rust subscription parser | нет в исходном Kotlin-слое | subscription_import.rs | отдельная Rust-реализация |
