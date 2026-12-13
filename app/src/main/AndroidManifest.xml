@@ -46,6 +46,8 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="skrepa" />
+                <data android:scheme="qwdtt" />
+                <data android:scheme="wdtt" />
             </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />

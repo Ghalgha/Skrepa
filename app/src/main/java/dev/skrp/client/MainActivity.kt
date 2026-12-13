@@ -137,7 +137,11 @@ class MainActivity : ComponentActivity() {
             Intent.ACTION_VIEW -> {
                 val uri = intent.data
                 if (uri != null) {
-                    if (uri.scheme.equals("skrepa", ignoreCase = true)) pendingProfileLink.value = uri.toString()
+                    if (
+                        uri.scheme.equals("skrepa", ignoreCase = true) ||
+                        uri.scheme.equals("qwdtt", ignoreCase = true) ||
+                        uri.scheme.equals("wdtt", ignoreCase = true)
+                    ) pendingProfileLink.value = uri.toString()
                     else pendingFileUri.value = uri
                 }
             }
