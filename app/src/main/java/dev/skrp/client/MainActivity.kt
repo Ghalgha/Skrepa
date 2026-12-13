@@ -120,6 +120,7 @@ class MainActivity : ComponentActivity() {
 
         // URI файла старого формата, ожидающего импорта
         val pendingFileUri = mutableStateOf<Uri?>(null)
+        val pendingProfileLink = mutableStateOf<String?>(null)
 
     }
 
@@ -136,7 +137,8 @@ class MainActivity : ComponentActivity() {
             Intent.ACTION_VIEW -> {
                 val uri = intent.data
                 if (uri != null) {
-                    pendingFileUri.value = uri
+                    if (uri.scheme.equals("skrepa", ignoreCase = true)) pendingProfileLink.value = uri.toString()
+                    else pendingFileUri.value = uri
                 }
             }
         }
@@ -322,10 +324,9 @@ fun MainScreen(
     }
 
     val pendingFileUri = MainActivity.pendingFileUri.value
-    LaunchedEffect(pendingFileUri) {
-        if (pendingFileUri != null) {
-            selectedTab = 2
-        }
+    val pendingProfileLink = MainActivity.pendingProfileLink.value
+    LaunchedEffect(pendingFileUri, pendingProfileLink) {
+        if (pendingFileUri != null || pendingProfileLink != null) selectedTab = 2
     }
 
     var requestCreateProfile by remember { mutableStateOf(false) }
@@ -519,6 +520,8 @@ fun MainScreen(
                             onProfileApplied = { selectedTab = 0 },
                             importFileUri = MainActivity.pendingFileUri.value,
                             onImportHandled = { MainActivity.pendingFileUri.value = null },
+                            importLink = MainActivity.pendingProfileLink.value,
+                            onImportLinkHandled = { MainActivity.pendingProfileLink.value = null },
                             requestCreateProfile = requestCreateProfile,
                             onCreateProfileHandled = { requestCreateProfile = false }
                         )

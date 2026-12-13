@@ -120,6 +120,8 @@ fun ProfilesTab(
     onProfileApplied: () -> Unit = {},
     importFileUri: android.net.Uri? = null,
     onImportHandled: () -> Unit = {},
+    importLink: String? = null,
+    onImportLinkHandled: () -> Unit = {},
     requestCreateProfile: Boolean = false,
     onCreateProfileHandled: () -> Unit = {}
 ) {
@@ -444,6 +446,14 @@ fun ProfilesTab(
             Toast.makeText(context, "Ошибка чтения файла: ${e.message}", Toast.LENGTH_SHORT).show()
         }
         onImportHandled()
+    }
+
+    LaunchedEffect(importLink) {
+        val rawLink = importLink ?: return@LaunchedEffect
+        val parsed = parseMultipleConfigs(rawLink)
+        if (parsed != null && parsed.profiles.size == 1) scannedProfile = parsed.profiles.first()
+        else Toast.makeText(context, "Неверная ссылка Skrepa", Toast.LENGTH_LONG).show()
+        onImportLinkHandled()
     }
 
     LaunchedEffect(profiles) {

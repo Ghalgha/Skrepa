@@ -30,10 +30,10 @@ import com.google.zxing.EncodeHintType
 import com.google.zxing.qrcode.QRCodeWriter
 import dev.skrp.client.ConnectionProfile
 import dev.skrp.client.PeerAddress
+import dev.skrp.client.ProfileLinkCodec
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.net.URLEncoder
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -48,12 +48,7 @@ fun ExportProfileSheet(
 
     val link = remember(profile, serverDtlsPort) {
         val exportPeer = PeerAddress.ensurePort(profile.peer, serverDtlsPort)
-        val nameEsc = URLEncoder.encode(profile.name, "UTF-8")
-        val peerEsc = URLEncoder.encode(exportPeer, "UTF-8")
-        val hashesEsc = URLEncoder.encode(profile.vkHashes, "UTF-8")
-        val passEsc = URLEncoder.encode(profile.password, "UTF-8")
-        val dkPart = if (profile.diagKey.isNotBlank()) "&dk=" + URLEncoder.encode(profile.diagKey, "UTF-8") else ""
-        "qwdtt://config?name=$nameEsc&peer=$peerEsc&hashes=$hashesEsc&workers=${profile.workersPerHash}&port=${profile.listenPort}&pass=$passEsc$dkPart"
+        ProfileLinkCodec.createLink(profile.copy(peer = exportPeer))
     }
 
     LaunchedEffect(link) {

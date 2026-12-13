@@ -15,6 +15,8 @@ object ProfileConfigImport {
         val trimmed = rawText.trim()
         if (trimmed.isEmpty()) return null
 
+        ProfileLinkCodec.parseLink(trimmed)?.let { return it }
+
         var candidate = trimmed
         if (!trimmed.startsWith("[") && !trimmed.startsWith("{") && !trimmed.startsWith("qwdtt:")) {
             try {
