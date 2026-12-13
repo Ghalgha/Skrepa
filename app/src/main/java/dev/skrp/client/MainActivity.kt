@@ -118,7 +118,7 @@ class MainActivity : ComponentActivity() {
         // Статическая ссылка на текущую Activity
         var currentActivity: MainActivity? = null
 
-        // URI файла .qwdtt, ожидающего импорта
+        // URI файла старого формата, ожидающего импорта
         val pendingFileUri = mutableStateOf<Uri?>(null)
 
     }
