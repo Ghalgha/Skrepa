@@ -39,7 +39,7 @@ fn go_query_escape(value: &str) -> String {
     escaped
 }
 
-pub fn build_qwdtt_link<D: ServerDiagnostics>(
+pub fn build_config_link<D: ServerDiagnostics>(
     name: &str,
     server_ip: &str,
     hashes: &str,
@@ -84,7 +84,7 @@ pub fn build_qwdtt_link<D: ServerDiagnostics>(
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct QwdttConfFile {
+pub struct ConfigFile {
     pub name: String,
     pub peer: String,
     pub vk_hashes: String,
@@ -105,7 +105,7 @@ fn is_zero(value: &i32) -> bool {
 
 pub const VK_HASH_PROMPT: &str = "🔑 Укажите VK хеш (или несколько через запятую). Если хеш не нужен, отправьте «-».";
 
-pub fn legacy_wdtt_link(server_ip: &str, ports: &str, password: &str, hash: &str) -> String {
+pub fn legacy_config_link(server_ip: &str, ports: &str, password: &str, hash: &str) -> String {
     if hash.is_empty() {
         return String::new();
     }
@@ -117,14 +117,14 @@ pub fn legacy_wdtt_link(server_ip: &str, ports: &str, password: &str, hash: &str
     format!("wdtt://{}:{}:{}:{}:{}:{}", server_ip, parts[0], parts[1], parts[2], password, hash)
 }
 
-pub fn build_qwdtt_conf<D: ServerDiagnostics>(
+pub fn build_config_file<D: ServerDiagnostics>(
     name: &str,
     server_ip: &str,
     hashes: &str,
     password: &str,
     diagnostics: &D,
 ) -> Vec<u8> {
-    let conf = QwdttConfFile {
+    let conf = ConfigFile {
         name: crate::server_db::go_json_string(name),
         peer: server_peer_address(server_ip, diagnostics),
         vk_hashes: crate::server_db::go_json_string(hashes),
@@ -194,7 +194,7 @@ mod source_link_compatibility_tests {
 
     #[test]
     fn diagnostic_link_carries_server_port_key_and_escaped_values() {
-        let link = build_qwdtt_link(
+        let link = build_config_link(
             "Имя & co",
             "203.0.113.5",
             "hash1,hash2",
@@ -214,16 +214,16 @@ mod source_link_compatibility_tests {
         assert_eq!(query.get("name").map(String::as_str), Some("Имя & co"));
         assert_eq!(query.get("raw").map(String::as_str), Some("56003"));
 
-        let conf = build_qwdtt_conf("My \"srv\"", "203.0.113.5", "h", "p", &TestDiagnostics);
+        let conf = build_config_file("My \"srv\"", "203.0.113.5", "h", "p", &TestDiagnostics);
         let value: serde_json::Value = serde_json::from_slice(&conf).unwrap();
         assert_eq!(value["peer"], "203.0.113.5:56010");
         assert_eq!(value["diagKey"], TestDiagnostics.token());
 
-        let escaped = build_qwdtt_conf("<&>", "203.0.113.5", "h<&>", "p<&>", &TestDiagnostics);
+        let escaped = build_config_file("<&>", "203.0.113.5", "h<&>", "p<&>", &TestDiagnostics);
         let escaped_text = String::from_utf8(escaped).unwrap();
         assert!(escaped_text.contains(r"\u003c\u0026\u003e"));
         assert!(!escaped_text.contains("<&>"));
-        let separators = build_qwdtt_conf("\u{2028}\u{2029}", "203.0.113.5", "h", "p", &TestDiagnostics);
+        let separators = build_config_file("\u{2028}\u{2029}", "203.0.113.5", "h", "p", &TestDiagnostics);
         let separators_text = String::from_utf8(separators).unwrap();
         assert!(separators_text.contains(r"\u2028\u2029"));
         assert_eq!(value["name"], "My \"srv\"");
@@ -232,7 +232,7 @@ mod source_link_compatibility_tests {
     #[test]
     fn conf_replaces_invalid_go_string_bytes_like_encoding_json() {
         let invalid = crate::server_db::encode_go_string_bytes(&[0xff, b'A']);
-        let conf = build_qwdtt_conf(&invalid, "203.0.113.5", &invalid, &invalid, &TestDiagnostics);
+        let conf = build_config_file(&invalid, "203.0.113.5", &invalid, &invalid, &TestDiagnostics);
         let text = String::from_utf8(conf).unwrap();
         assert!(text.contains("�A"));
         assert!(!text.contains("\\u{f0000}"));

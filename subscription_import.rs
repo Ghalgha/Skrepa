@@ -98,7 +98,7 @@ fn parse_profile_array(array: &[Value]) -> Vec<ImportedConnectionProfile> {
     array.iter().filter_map(parse_profile_object).collect()
 }
 
-fn parse_qwdtt_uri(raw: &str) -> Option<ImportedConnectionProfile> {
+fn parse_config_uri(raw: &str) -> Option<ImportedConnectionProfile> {
     let normalized = raw.replace("qwdtt:config", "qwdtt://config");
     let uri = url::Url::parse(&normalized).ok()?;
     let query = uri.query().unwrap_or("").replace('+', "%2B");
@@ -146,7 +146,7 @@ pub fn parse_payload(raw_text: &str) -> Option<ParsedRemoteSubscription> {
     }
 
     if json_text.starts_with("qwdtt://config") || json_text.starts_with("qwdtt:config") {
-        return parse_qwdtt_uri(&json_text).map(ParsedRemoteSubscription::single);
+        return parse_config_uri(&json_text).map(ParsedRemoteSubscription::single);
     }
 
     let mut description = String::new();

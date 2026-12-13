@@ -255,12 +255,12 @@ async fn handle_callback(
         let server_ip = get_public_ip().await;
         let label = crate::server_db::password_entry_label(Some(&entry), password, 0);
         let diagnostics = Diagnostics;
-        let qwdtt_link = crate::bot_links::build_qwdtt_link(
+        let config_link = crate::bot_links::build_config_link(
             &label, &server_ip, &entry.vk_hash, password, &diagnostics,
         );
         let mut text = format!("👤 *Имя:* {label}\n🔑 *Пароль:* `{password}`\n");
-        text += &format!("🔗 *Ссылка Skrepa:* `{qwdtt_link}`\n");
-        let legacy = crate::bot_links::legacy_wdtt_link(
+        text += &format!("🔗 *Ссылка Skrepa:* `{config_link}`\n");
+        let legacy = crate::bot_links::legacy_config_link(
             &server_ip, &entry.ports, password, &entry.vk_hash,
         );
         if !legacy.is_empty() {
@@ -385,7 +385,7 @@ async fn handle_callback(
         if let Some(entry) = entry {
             let server_ip = get_public_ip().await;
             let label = crate::server_db::password_entry_label(Some(&entry), password, 0);
-            let conf = crate::bot_links::build_qwdtt_conf(
+            let conf = crate::bot_links::build_config_file(
                 &label, &server_ip, &entry.vk_hash, password, &Diagnostics,
             );
             send_telegram_file(token, admin_id, &format!("skrepa_{password}.conf"), &conf).await;
@@ -500,21 +500,21 @@ async fn handle_new_password(
         let server_ip = get_public_ip().await;
         let name = format!("Skrepa - Main ({server_ip})");
         let diagnostics = Diagnostics;
-        let link = crate::bot_links::build_qwdtt_link(
+        let link = crate::bot_links::build_config_link(
             &name, &server_ip, &hash,
             &crate::server_runtime::runtime().db.lock().unwrap().main_password,
             &diagnostics,
         );
         let main_password = crate::server_runtime::runtime().db.lock().unwrap().main_password.clone();
         let mut message = format!("🔗 *Быстрая ссылка Skrepa для главного пароля:* `{link}`");
-        let legacy = crate::bot_links::legacy_wdtt_link(
+        let legacy = crate::bot_links::legacy_config_link(
             &server_ip, &state.temp_ports, &main_password, &hash,
         );
         if !legacy.is_empty() {
             message += &format!("\n\n🔗 *Legacy ссылка:*\n`{legacy}`");
         }
         send_telegram(token, admin_id, &message, None).await;
-        let conf = crate::bot_links::build_qwdtt_conf(
+        let conf = crate::bot_links::build_config_file(
             &name, &server_ip, &hash, &main_password, &diagnostics,
         );
         send_telegram_file(
@@ -580,21 +580,21 @@ async fn handle_new_password(
         .map(|value| value.format("%d.%m.%Y").to_string()).unwrap_or_default();
     let server_ip = get_public_ip().await;
     let diagnostics = Diagnostics;
-    let link = crate::bot_links::build_qwdtt_link(
+    let link = crate::bot_links::build_config_link(
         &label, &server_ip, &hash, &password, &diagnostics,
     );
     let mut message = format!(
         "👤 Имя: *{label}*\n🔑 Новый пароль:\n`{password}`\n\n⏰ Действует {} дн. (до {date})\n📱 Лимит: {} устройств\nОжидает первого подключения\n\n🔗 *Быстрая ссылка Skrepa:* `{link}`",
         state.temp_days, state.temp_max_devices,
     );
-    let legacy = crate::bot_links::legacy_wdtt_link(
+    let legacy = crate::bot_links::legacy_config_link(
         &server_ip, &state.temp_ports, &password, &hash,
     );
     if !legacy.is_empty() {
         message += &format!("\n\n🔗 *Legacy ссылка:* `{legacy}`");
     }
     send_telegram(token, admin_id, &message, None).await;
-    let conf = crate::bot_links::build_qwdtt_conf(
+    let conf = crate::bot_links::build_config_file(
         &label, &server_ip, &hash, &password, &diagnostics,
     );
     send_telegram_file(token, admin_id, &format!("skrepa_{password}.conf"), &conf).await;

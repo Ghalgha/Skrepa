@@ -65,7 +65,7 @@ object SubscriptionImport {
         }
 
         if (jsonStr.startsWith("qwdtt://config") || jsonStr.startsWith("qwdtt:config")) {
-            val single = parseQwdttUri(jsonStr) ?: return null
+            val single = parseConfigUri(jsonStr) ?: return null
             return ParsedRemoteSubscription(profiles = listOf(single), subscriptionName = single.name)
         }
 
@@ -165,7 +165,7 @@ object SubscriptionImport {
         )
     }
 
-    private fun parseQwdttUri(trimmed: String): ConnectionProfile? {
+    private fun parseConfigUri(trimmed: String): ConnectionProfile? {
         return try {
             val uri = android.net.Uri.parse(trimmed.replace("qwdtt:config", "qwdtt://config"))
             val name = uri.getQueryParameter("name") ?: "QR Профиль"

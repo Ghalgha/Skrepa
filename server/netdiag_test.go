@@ -263,10 +263,10 @@ func TestDiagUnknownKeyStaysSilent(t *testing.T) {
 	}
 }
 
-func TestQwdttLinkCarriesPortAndServerKey(t *testing.T) {
+func TestConfigLinkCarriesPortAndServerKey(t *testing.T) {
 	setupDiagServer(t)
 	serverDiag.setPort("dtls", "0.0.0.0:56010")
-	link := buildQwdttLink("Имя & co", "203.0.113.5", "hash1,hash2", "p@ss word")
+	link := buildConfigLink("Имя & co", "203.0.113.5", "hash1,hash2", "p@ss word")
 	u, err := neturl.Parse(link)
 	if err != nil {
 		t.Fatal(err)
@@ -279,8 +279,8 @@ func TestQwdttLinkCarriesPortAndServerKey(t *testing.T) {
 		q.Get("pass") != "p@ss word" || q.Get("name") != "Имя & co" || q.Get("raw") != "56003" {
 		t.Fatalf("link %s → %v", link, q)
 	}
-	var conf qwdttConfFile
-	if err := json.Unmarshal(buildQwdttConf(`My "srv"`, "203.0.113.5", "h", "p"), &conf); err != nil {
+	var conf configConfFile
+	if err := json.Unmarshal(buildConfigConf(`My "srv"`, "203.0.113.5", "h", "p"), &conf); err != nil {
 		t.Fatal(err)
 	}
 	if conf.Peer != "203.0.113.5:56010" || conf.DiagKey != diagVectorToken || conf.Name != `My "srv"` {

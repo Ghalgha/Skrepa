@@ -2067,7 +2067,7 @@ private fun parseQrConfig(rawText: String): ConnectionProfile? {
     val trimmed = rawText.trim()
     if (trimmed.isEmpty()) return null
 
-    // 0. Try legacy original WDTT scheme
+    // 0. Try the legacy original scheme
     if (trimmed.startsWith("wdtt://")) {
         try {
             // wdtt://<server_ip>:<dtls_port>:<wg_port>:<local_port>:<password>:<vk_hash>
