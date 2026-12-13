@@ -259,7 +259,7 @@ async fn handle_callback(
             &label, &server_ip, &entry.vk_hash, password, &diagnostics,
         );
         let mut text = format!("👤 *Имя:* {label}\n🔑 *Пароль:* `{password}`\n");
-        text += &format!("🔗 *Ссылка qWDTT:* `{qwdtt_link}`\n");
+        text += &format!("🔗 *Ссылка Skrepa:* `{qwdtt_link}`\n");
         let legacy = crate::bot_links::legacy_wdtt_link(
             &server_ip, &entry.ports, password, &entry.vk_hash,
         );
@@ -388,7 +388,7 @@ async fn handle_callback(
             let conf = crate::bot_links::build_qwdtt_conf(
                 &label, &server_ip, &entry.vk_hash, password, &Diagnostics,
             );
-            send_telegram_file(token, admin_id, &format!("qwdtt_{password}.conf"), &conf).await;
+            send_telegram_file(token, admin_id, &format!("skrepa_{password}.conf"), &conf).await;
         } else {
             send_telegram(token, admin_id, "❌ Пароль не найден", None).await;
         }
@@ -498,7 +498,7 @@ async fn handle_new_password(
     if state.target_password == "main" {
         state.target_password.clear();
         let server_ip = get_public_ip().await;
-        let name = format!("qWDTT - Main ({server_ip})");
+        let name = format!("Skrepa - Main ({server_ip})");
         let diagnostics = Diagnostics;
         let link = crate::bot_links::build_qwdtt_link(
             &name, &server_ip, &hash,
@@ -506,7 +506,7 @@ async fn handle_new_password(
             &diagnostics,
         );
         let main_password = crate::server_runtime::runtime().db.lock().unwrap().main_password.clone();
-        let mut message = format!("🔗 *Быстрая ссылка qWDTT для главного пароля:* `{link}`");
+        let mut message = format!("🔗 *Быстрая ссылка Skrepa для главного пароля:* `{link}`");
         let legacy = crate::bot_links::legacy_wdtt_link(
             &server_ip, &state.temp_ports, &main_password, &hash,
         );
@@ -518,7 +518,7 @@ async fn handle_new_password(
             &name, &server_ip, &hash, &main_password, &diagnostics,
         );
         send_telegram_file(
-            token, admin_id, &format!("qwdtt_main_{server_ip}.conf"), &conf,
+            token, admin_id, &format!("skrepa_main_{server_ip}.conf"), &conf,
         ).await;
         return;
     }
@@ -584,7 +584,7 @@ async fn handle_new_password(
         &label, &server_ip, &hash, &password, &diagnostics,
     );
     let mut message = format!(
-        "👤 Имя: *{label}*\n🔑 Новый пароль:\n`{password}`\n\n⏰ Действует {} дн. (до {date})\n📱 Лимит: {} устройств\nОжидает первого подключения\n\n🔗 *Быстрая ссылка qWDTT:* `{link}`",
+        "👤 Имя: *{label}*\n🔑 Новый пароль:\n`{password}`\n\n⏰ Действует {} дн. (до {date})\n📱 Лимит: {} устройств\nОжидает первого подключения\n\n🔗 *Быстрая ссылка Skrepa:* `{link}`",
         state.temp_days, state.temp_max_devices,
     );
     let legacy = crate::bot_links::legacy_wdtt_link(
@@ -597,7 +597,7 @@ async fn handle_new_password(
     let conf = crate::bot_links::build_qwdtt_conf(
         &label, &server_ip, &hash, &password, &diagnostics,
     );
-    send_telegram_file(token, admin_id, &format!("qwdtt_{password}.conf"), &conf).await;
+    send_telegram_file(token, admin_id, &format!("skrepa_{password}.conf"), &conf).await;
 }
 
 pub async fn bot_loop(
@@ -723,7 +723,7 @@ pub async fn bot_loop(
             }
 
             if command == "/start" || command == "/help" {
-                send_telegram(&token, admin_id, "🤖 *qWDTT VPN Manager*\n\n/new — Создать пароль\n/list — Список паролей\n/diag — Что приходило от клиентов через VK", None).await;
+                send_telegram(&token, admin_id, "🤖 *Skrepa VPN Manager*\n\n/new — Создать пароль\n/list — Список паролей\n/diag — Что приходило от клиентов через VK", None).await;
             } else if command.starts_with("/new ") || command == "/new" {
                 let args: Vec<&str> = command.strip_prefix("/new").unwrap_or("").split_whitespace().collect();
                 if let Some(days) = args.first().and_then(|value| value.parse::<i64>().ok()).filter(|days| (1..=365).contains(days)) {

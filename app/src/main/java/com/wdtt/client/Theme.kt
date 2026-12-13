@@ -31,7 +31,7 @@ val InterFontFamily = FontFamily(
 )
 
 // ═══ Типография на Inter ═══
-val WDTTTypography = Typography(
+val AppTypography = Typography(
     displayLarge = TextStyle(fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 57.sp, lineHeight = 64.sp),
     displayMedium = TextStyle(fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 45.sp, lineHeight = 52.sp),
     displaySmall = TextStyle(fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 36.sp, lineHeight = 44.sp),
@@ -198,7 +198,7 @@ private fun getAppColorScheme(palette: String, isDark: Boolean): androidx.compos
 }
 
 // ═══ Расширенные цвета для кастомных элементов ═══
-object WDTTColors {
+object AppColors {
     // Статус: подключено
     val connected = Color(0xFF4CAF50)
 
@@ -216,7 +216,7 @@ object WDTTColors {
 }
 
 @Composable
-fun WDTTTheme(
+fun AppTheme(
     themeMode: String = "system",
     dynamicColor: Boolean = false,
     themePalette: String = "indigo",
@@ -260,7 +260,7 @@ fun WDTTTheme(
 
     MaterialTheme(
         colorScheme = colorScheme,
-        typography = WDTTTypography,
+        typography = AppTypography,
         content = content
     )
 }

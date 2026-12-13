@@ -37,7 +37,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wdtt.client.ConnectionPipelineCard
 import com.wdtt.client.LogEntry
 import com.wdtt.client.TunnelManager
-import com.wdtt.client.WDTTColors
+import com.wdtt.client.AppColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.delay
@@ -111,7 +111,7 @@ fun LogsTab() {
                         scrollableLogs.forEach { appendLine("${it.message} (x${it.count})") }
                     }.trim()
                     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                    clipboard.setPrimaryClip(ClipData.newPlainText("WDTT Logs", text))
+                    clipboard.setPrimaryClip(ClipData.newPlainText("Skrepa Logs", text))
                     Toast.makeText(context, "Скопировано", Toast.LENGTH_SHORT).show()
                 }) {
                     Icon(Icons.Default.ContentCopy, contentDescription = "Copy", tint = MaterialTheme.colorScheme.primary)
@@ -131,7 +131,7 @@ fun LogsTab() {
         }
 
         val isDark = isSystemInDarkTheme()
-        val terminalBg = if (isDark) WDTTColors.terminalBgDark else WDTTColors.terminalBg
+        val terminalBg = if (isDark) AppColors.terminalBgDark else AppColors.terminalBg
 
         // Переживает clearLogs() (вызывается на каждый новый старт подключения) —
         // без этого текст последней фатальной ошибки исчезал раньше, чем
@@ -157,7 +157,7 @@ fun LogsTab() {
                     )
                     IconButton(onClick = {
                         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                        clipboard.setPrimaryClip(ClipData.newPlainText("WDTT Error", lastFatalError.orEmpty()))
+                        clipboard.setPrimaryClip(ClipData.newPlainText("Skrepa Error", lastFatalError.orEmpty()))
                         Toast.makeText(context, "Скопировано", Toast.LENGTH_SHORT).show()
                     }) {
                         Icon(Icons.Default.ContentCopy, contentDescription = "Copy error", tint = MaterialTheme.colorScheme.onErrorContainer)
@@ -178,7 +178,7 @@ fun LogsTab() {
             Column(modifier = Modifier.fillMaxSize()) {
                 if (pinnedStatsMessage != null || uptimeText != null) {
                     Surface(
-                        color = WDTTColors.terminalBlue.copy(alpha = if (isDark) 0.18f else 0.12f),
+                        color = AppColors.terminalBlue.copy(alpha = if (isDark) 0.18f else 0.12f),
                         shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -194,7 +194,7 @@ fun LogsTab() {
                                     text = pinnedStatsMessage
                                         .removePrefix("[СТАТИСТИКА] ")
                                         .removePrefix("[СТАТИСТИКА]"),
-                                    color = WDTTColors.terminalBlue,
+                                    color = AppColors.terminalBlue,
                                     fontSize = 12.sp,
                                     fontFamily = FontFamily.Monospace,
                                     fontWeight = FontWeight.SemiBold,
@@ -216,12 +216,12 @@ fun LogsTab() {
                                     Icon(
                                         Icons.Default.Timer,
                                         contentDescription = null,
-                                        tint = WDTTColors.terminalBlue,
+                                        tint = AppColors.terminalBlue,
                                         modifier = Modifier.size(14.dp)
                                     )
                                     Text(
                                         text = uptimeText,
-                                        color = WDTTColors.terminalBlue,
+                                        color = AppColors.terminalBlue,
                                         fontSize = 12.sp,
                                         fontFamily = FontFamily.Monospace,
                                         fontWeight = FontWeight.Bold,
@@ -232,7 +232,7 @@ fun LogsTab() {
                         }
                     }
                     HorizontalDivider(
-                        color = WDTTColors.terminalBlue.copy(alpha = 0.35f),
+                        color = AppColors.terminalBlue.copy(alpha = 0.35f),
                         thickness = 1.dp
                     )
                 }
@@ -245,14 +245,14 @@ fun LogsTab() {
                     Column {
                         Surface(
                             modifier = Modifier.fillMaxWidth().height(8.dp),
-                            color = WDTTColors.terminalBlue.copy(alpha = if (isDark) 0.10f else 0.08f),
+                            color = AppColors.terminalBlue.copy(alpha = if (isDark) 0.10f else 0.08f),
                         ) {}
                         ConnectionPipelineCard(
                             state = pipelineState,
                             isDark = isDark,
                         )
                         HorizontalDivider(
-                            color = WDTTColors.terminalBlue.copy(alpha = 0.20f),
+                            color = AppColors.terminalBlue.copy(alpha = 0.20f),
                             thickness = 1.dp
                         )
                     }
@@ -308,10 +308,10 @@ fun LogsTab() {
 @Composable
 fun LogLine(entry: LogEntry) {
     val color = when {
-        entry.isError -> WDTTColors.terminalRed
-        entry.priority <= 2 -> WDTTColors.terminalGreen
-        entry.priority == 3 -> WDTTColors.terminalBlue
-        else -> WDTTColors.terminalText
+        entry.isError -> AppColors.terminalRed
+        entry.priority <= 2 -> AppColors.terminalGreen
+        entry.priority == 3 -> AppColors.terminalBlue
+        else -> AppColors.terminalText
     }
 
     var trigger by remember { mutableIntStateOf(0) }
@@ -338,7 +338,7 @@ fun LogLine(entry: LogEntry) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Surface(
-                color = WDTTColors.terminalCounter.copy(alpha = 0.2f),
+                color = AppColors.terminalCounter.copy(alpha = 0.2f),
                 shape = RoundedCornerShape(12.dp),
                 modifier = Modifier
                     .defaultMinSize(minWidth = 24.dp, minHeight = 24.dp)
@@ -350,7 +350,7 @@ fun LogLine(entry: LogEntry) {
                 ) {
                     Text(
                         text = "${entry.count}",
-                        color = WDTTColors.terminalBlue,
+                        color = AppColors.terminalBlue,
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1
@@ -409,14 +409,14 @@ private fun exportFullLog(context: android.content.Context, uiLogText: String) {
 
             val output = buildString {
                 appendLine("=== Информация о среде ===")
-                appendLine("Приложение: qWDTT ${com.wdtt.client.BuildConfig.VERSION_NAME} (build ${com.wdtt.client.BuildConfig.VERSION_CODE})")
+                appendLine("Приложение: Skrepa ${com.wdtt.client.BuildConfig.VERSION_NAME} (build ${com.wdtt.client.BuildConfig.VERSION_CODE})")
                 appendLine("Устройство: ${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL} (${android.os.Build.DEVICE})")
                 appendLine("Android: ${android.os.Build.VERSION.RELEASE} (SDK ${android.os.Build.VERSION.SDK_INT})")
                 appendLine()
                 appendLine("=== Текущее подключение ===")
                 appendLine(TunnelManager.connectionDiagnosticsSummary())
                 appendLine()
-                appendLine("=== UI-лог qWDTT ===")
+                appendLine("=== UI-лог Skrepa ===")
                 appendLine(uiLogText)
                 appendLine()
                 appendLine("=== logcat ===")
@@ -425,7 +425,7 @@ private fun exportFullLog(context: android.content.Context, uiLogText: String) {
 
             val dir = java.io.File(context.cacheDir, "logs").apply { mkdirs() }
             val timestamp = java.text.SimpleDateFormat("yyyyMMdd_HHmmss", java.util.Locale.US).format(java.util.Date())
-            val file = java.io.File(dir, "wdtt_log_$timestamp.txt")
+            val file = java.io.File(dir, "skrepa_log_$timestamp.txt")
             file.writeText(output)
 
             val uri = androidx.core.content.FileProvider.getUriForFile(

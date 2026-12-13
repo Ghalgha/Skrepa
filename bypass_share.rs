@@ -124,7 +124,7 @@ pub fn plan_import(raw: &str, scope: Scope, current_is_whitelist: bool) -> Resul
     let root = parse_json_object(&text);
     let format = root.as_ref().map(|root| opt_string(root.get("format"), "")).unwrap_or_default();
     if !format.is_empty() && format != FORMAT {
-        return Err(format!("Это не файл обхода qWDTT (format={format})"));
+        return Err(format!("Это не файл обхода Skrepa (format={format})"));
     }
 
     let is_json_bypass = root.as_ref().is_some_and(|root| {

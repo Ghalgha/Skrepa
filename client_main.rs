@@ -377,7 +377,7 @@ pub fn derive_client_diag_key(secret: &[u8]) -> Result<[u8; crate::WRAP_KEY_LEN]
     crate::server_netdiag::derive_diag_key(secret)
 }
 
-/// Builds the QWDTT diagnostic request, padded to the requested packet size.
+/// Builds the Skrepa diagnostic request, padded to the requested packet size.
 pub fn build_client_diag_request(
     nonce: &str,
     pass_id: &str,

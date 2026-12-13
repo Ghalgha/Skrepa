@@ -219,7 +219,7 @@ pub async fn fetch(url: &str) -> Result<ParsedRemoteSubscription, String> {
         .map_err(|error| error.to_string())?;
     let response = client.get(trimmed)
         .header("Accept", "application/json, text/plain, */*")
-        .header("User-Agent", "qWDTT-Subscription/1.0")
+        .header("User-Agent", "Skrepa-Subscription/1.0")
         .send().await.map_err(|error| error.to_string())?;
     let status = response.status();
     if !status.is_success() {

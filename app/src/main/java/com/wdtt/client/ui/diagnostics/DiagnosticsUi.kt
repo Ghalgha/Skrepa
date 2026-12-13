@@ -65,7 +65,7 @@ import com.wdtt.client.DiagSeverity
 import com.wdtt.client.DiagStep
 import com.wdtt.client.DiagStepState
 import com.wdtt.client.DiagnosticsState
-import com.wdtt.client.WDTTColors
+import com.wdtt.client.AppColors
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -74,8 +74,8 @@ import java.util.Locale
 
 @Composable
 private fun severityColor(severity: DiagSeverity?): Color = when (severity) {
-    DiagSeverity.OK -> WDTTColors.connected
-    DiagSeverity.WARN -> WDTTColors.warning
+    DiagSeverity.OK -> AppColors.connected
+    DiagSeverity.WARN -> AppColors.warning
     DiagSeverity.ERROR -> MaterialTheme.colorScheme.error
     null -> MaterialTheme.colorScheme.primary
 }
@@ -512,9 +512,9 @@ private fun StepsTimeline(steps: List<DiagStep>) {
 @Composable
 private fun StepRow(step: DiagStep, isLast: Boolean) {
     val color = when (step.state) {
-        DiagStepState.OK -> WDTTColors.connected
+        DiagStepState.OK -> AppColors.connected
         DiagStepState.FAIL -> MaterialTheme.colorScheme.error
-        DiagStepState.WARN -> WDTTColors.warning
+        DiagStepState.WARN -> AppColors.warning
         DiagStepState.SKIP -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f)
         DiagStepState.RUNNING -> MaterialTheme.colorScheme.primary
     }

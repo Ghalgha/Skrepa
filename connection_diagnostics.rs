@@ -217,7 +217,7 @@ pub fn report_text(state: &DiagnosticsState) -> String {
     let timestamp = if state.finished_at_ms > 0 { state.finished_at_ms } else { state.started_at_ms };
     let time: DateTime<Local> = Local.timestamp_millis_opt(timestamp).single()
         .unwrap_or_else(|| Local.timestamp_millis_opt(0).single().unwrap());
-    let mut output = format!("qWDTT — проверка соединения ({})\n", time.format("%d.%m.%Y %H:%M:%S"));
+    let mut output = format!("Skrepa — проверка соединения ({})\n", time.format("%d.%m.%Y %H:%M:%S"));
     if let Some(verdict) = &state.verdict {
         output.push_str(&format!("Итог: {} [{}]\n{}\n", verdict.title, verdict.code, verdict.text));
     }

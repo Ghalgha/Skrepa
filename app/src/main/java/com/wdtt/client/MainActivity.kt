@@ -178,7 +178,7 @@ class MainActivity : ComponentActivity() {
             val themePalette by settingsStore.themePalette.collectAsStateWithLifecycle(initialValue = "indigo")
             val scope = rememberCoroutineScope()
 
-            WDTTTheme(themeMode = themeMode, dynamicColor = isDynamicColor, themePalette = themePalette) {
+            AppTheme(themeMode = themeMode, dynamicColor = isDynamicColor, themePalette = themePalette) {
                 MainScreen(
                     settingsStore = settingsStore,
                     themeMode = themeMode,
@@ -350,14 +350,14 @@ fun MainScreen(
         val result = runCatching {
             profilesStore.autoRefreshSubscriptionsIfDue(intervalHours)
         }.getOrElse {
-            Log.w("WDTT", "Subscription auto-refresh failed: ${it.message}")
+            Log.w("Skrepa", "Subscription auto-refresh failed: ${it.message}")
             null
         } ?: return@LaunchedEffect
 
         if (result.refreshedOk == 0 && result.failed == 0) return@LaunchedEffect
 
         Log.i(
-            "WDTT",
+            "Skrepa",
             "Subscription auto-refresh: ok=${result.refreshedOk} fail=${result.failed} skipped=${result.skippedFresh}"
         )
         when {
@@ -410,7 +410,7 @@ fun MainScreen(
             )
 
             if (release == null) {
-                Log.w("WDTT", "[WARN] Update check: no release info, local=$currentVersion reason=$reason")
+                Log.w("Skrepa", "[WARN] Update check: no release info, local=$currentVersion reason=$reason")
                 return
             }
 
@@ -419,7 +419,7 @@ fun MainScreen(
             val postponeUntil = settingsStore.updatePostponeUntil.first()
             val isPostponed = postponeVer == release.versionTag && checkedAt < postponeUntil
             Log.i(
-                "WDTT",
+                "Skrepa",
                 "Update check: local=$currentVersion remote=${release.versionTag} newer=$hasUpdate postponed=$isPostponed reason=$reason"
             )
 
@@ -878,7 +878,7 @@ private fun ProxyNavigationBar(
                                 )
                                 if (item.id == 4 && unreadErrors > 0) {
                                     Badge(
-                                        containerColor = if (tunnelRunning) colors.primary else WDTTColors.warning,
+                                        containerColor = if (tunnelRunning) colors.primary else AppColors.warning,
                                         contentColor = colors.onPrimary,
                                         modifier = Modifier.offset(x = 12.dp, y = (-8).dp)
                                     ) {

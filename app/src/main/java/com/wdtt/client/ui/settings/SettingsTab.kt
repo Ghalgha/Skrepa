@@ -35,7 +35,7 @@ import androidx.compose.material.icons.rounded.NetworkCheck
 import androidx.compose.runtime.snapshotFlow
 import com.wdtt.client.ConnectionDiagnostics
 import com.wdtt.client.DiagSeverity
-import com.wdtt.client.WDTTColors
+import com.wdtt.client.AppColors
 import kotlinx.coroutines.withTimeoutOrNull
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -640,7 +640,7 @@ fun SettingsTabContent(
             onAction = { runDiagnosticsAction(it) },
             onCopy = {
                 val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                clipboard.setPrimaryClip(ClipData.newPlainText("Проверка соединения qWDTT", ConnectionDiagnostics.reportText(diagState)))
+                clipboard.setPrimaryClip(ClipData.newPlainText("Проверка соединения Skrepa", ConnectionDiagnostics.reportText(diagState)))
                 Toast.makeText(context, "Отчёт скопирован — паролей и ключей в нём нет", Toast.LENGTH_SHORT).show()
             },
             onDismiss = { showDiagSheet = false },
@@ -1160,7 +1160,7 @@ fun SettingsTabContent(
                                     color = MaterialTheme.colorScheme.onErrorContainer,
                                 )
                                 Text(
-                                    "Без них не видно статус туннеля, капчу и вход VK. На Xiaomi/Samsung включите уведомления для qWDTT вручную.",
+                                    "Без них не видно статус туннеля, капчу и вход VK. На Xiaomi/Samsung включите уведомления для Skrepa вручную.",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onErrorContainer,
                                 )
@@ -1576,7 +1576,7 @@ fun SettingsTabContent(
                         ) {
                             Column {
                                 Text(
-                                    text = "qWDTT",
+                                    text = "Skrepa",
                                     style = MaterialTheme.typography.bodyLarge,
                                     fontWeight = FontWeight.Bold
                                 )
@@ -1840,7 +1840,7 @@ fun SettingsTabContent(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "qWDTT",
+                text = "Skrepa",
                 style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.ExtraBold),
                 color = MaterialTheme.colorScheme.primary
             )
@@ -1850,7 +1850,7 @@ fun SettingsTabContent(
                 val diagTint = when {
                     diagState.running || diagState.requested -> MaterialTheme.colorScheme.primary
                     diagState.verdict?.severity == DiagSeverity.ERROR -> MaterialTheme.colorScheme.error
-                    diagState.verdict?.severity == DiagSeverity.WARN -> WDTTColors.warning
+                    diagState.verdict?.severity == DiagSeverity.WARN -> AppColors.warning
                     else -> MaterialTheme.colorScheme.onSurfaceVariant
                 }
                 IconButton(onClick = { showDiagSheet = true }) {

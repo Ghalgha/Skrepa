@@ -997,7 +997,7 @@ fun ProfilesTab(
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     Text(
-                        "qWDTT автоматически считывает и импортирует настройки из ссылок, файлов и QR-кодов.",
+                        "Skrepa автоматически считывает и импортирует настройки из ссылок, файлов и QR-кодов.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -1199,7 +1199,7 @@ fun ProfilesTab(
                             text = { Text("Экспорт всех профилей (ZIP)") },
                             onClick = {
                                 showMoreMenu = false
-                                exportZipLauncher.launch("wdtt_profiles_export.zip")
+                                exportZipLauncher.launch("skrepa_profiles_export.zip")
                             }
                         )
                         DropdownMenuItem(
@@ -2080,7 +2080,7 @@ private fun parseQrConfig(rawText: String): ConnectionProfile? {
                 val hash = parts.drop(5).joinToString(":")
                 return ConnectionProfile(
                     id = UUID.randomUUID().toString(),
-                    name = "WDTT $ip",
+                    name = "Skrepa $ip",
                     peer = "$ip:$dtlsPort",
                     vkHashes = hash,
                     workersPerHash = 9,

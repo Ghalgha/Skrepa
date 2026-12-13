@@ -4,7 +4,7 @@ import android.app.Application
 import android.content.Context
 import com.wireguard.android.backend.GoBackend
 
-class WdttApplication : Application() {
+class SkrepaApplication : Application() {
     @Volatile
     private var backendInstance: GoBackend? = null
 

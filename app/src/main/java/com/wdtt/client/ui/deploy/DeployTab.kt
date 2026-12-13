@@ -44,7 +44,7 @@ import com.wdtt.client.ManagedServer
 import com.wdtt.client.ServersStore
 import com.wdtt.client.SettingsStore
 import com.wdtt.client.TunnelManager
-import com.wdtt.client.WDTTColors
+import com.wdtt.client.AppColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -429,19 +429,19 @@ fun DeployScreen(initialServerId: String?, onBack: () -> Unit) {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(16.dp),
-                color = WDTTColors.connected.copy(alpha = 0.12f),
+                color = AppColors.connected.copy(alpha = 0.12f),
                 contentColor = MaterialTheme.colorScheme.onSurface,
-                border = BorderStroke(1.dp, WDTTColors.connected.copy(alpha = 0.4f))
+                border = BorderStroke(1.dp, AppColors.connected.copy(alpha = 0.4f))
             ) {
                 Row(
                     modifier = Modifier.padding(16.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(Icons.Default.CheckCircle, contentDescription = null, tint = WDTTColors.connected)
+                    Icon(Icons.Default.CheckCircle, contentDescription = null, tint = AppColors.connected)
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = "Деплой успешно завершен ($successCountdown)",
-                        color = WDTTColors.connected,
+                        color = AppColors.connected,
                         fontWeight = FontWeight.Bold,
                         style = MaterialTheme.typography.bodyMedium
                     )
@@ -978,7 +978,7 @@ internal fun MultiDeployStatusRow(name: String, outcome: DeployOutcome, showLive
         ) {
             when (outcome) {
                 is DeployOutcome.InProgress -> CircularProgressIndicator(modifier = Modifier.size(14.dp), strokeWidth = 2.dp)
-                is DeployOutcome.Success -> Icon(Icons.Default.CheckCircle, contentDescription = null, tint = WDTTColors.connected, modifier = Modifier.size(16.dp))
+                is DeployOutcome.Success -> Icon(Icons.Default.CheckCircle, contentDescription = null, tint = AppColors.connected, modifier = Modifier.size(16.dp))
                 is DeployOutcome.Failed -> Icon(Icons.Default.Error, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(16.dp))
             }
             Text(

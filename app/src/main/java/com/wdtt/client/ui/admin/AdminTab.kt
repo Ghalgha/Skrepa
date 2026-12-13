@@ -73,7 +73,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.wdtt.client.AdminApiClient
 import com.wdtt.client.ManagedServer
-import com.wdtt.client.WDTTColors
+import com.wdtt.client.AppColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -456,10 +456,10 @@ private fun AdminPasswordCard(
                     )
                     if (entry.isDeactivated) {
                         Spacer(modifier = Modifier.width(8.dp))
-                        StatusChip("выключен", WDTTColors.warning)
+                        StatusChip("выключен", AppColors.warning)
                     } else if (entry.activeDevices > 0) {
                         Spacer(modifier = Modifier.width(8.dp))
-                        StatusChip("активен", WDTTColors.connected)
+                        StatusChip("активен", AppColors.connected)
                     }
                 }
                 if (hasDistinctLabel) {
@@ -748,7 +748,7 @@ private fun PasswordFormSheet(
 }
 
 /**
- * Клик по карточке — сразу готовые ссылки qWDTT (qwdtt://config, наш
+ * Клик по карточке — сразу готовые ссылки Skrepa (qwdtt://config, наш
  * основной формат с QR) и легаси WDTT (wdtt://host:port:port:port:pass:hash,
  * см. parseQrConfig в ProfilesTab.kt) плюс QR-код на первую из них, чтобы
  * не объяснять человеку вручную, что вводить в приложение.
@@ -848,7 +848,7 @@ private fun PasswordDetailsSheet(
             }
 
             LinkRow(
-                label = "Ссылка qWDTT",
+                label = "Ссылка Skrepa",
                 value = qwdttLink,
                 onCopy = {
                     clipboard.setText(AnnotatedString(qwdttLink))

@@ -142,7 +142,7 @@ fun ExportProfileSheet(
 
             Spacer(modifier = Modifier.height(24.dp))
             Text(
-                "Отсканируйте код другим устройством в приложении qWDTT",
+                "Отсканируйте код другим устройством в приложении Skrepa",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center
@@ -157,7 +157,7 @@ fun ExportProfileSheet(
                 Button(
                     onClick = {
                         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                        clipboard.setPrimaryClip(ClipData.newPlainText("WDTT Profile", link))
+                        clipboard.setPrimaryClip(ClipData.newPlainText("Skrepa Profile", link))
                         Toast.makeText(context, "Ссылка скопирована", Toast.LENGTH_SHORT).show()
                     },
                     modifier = Modifier.weight(1f).height(50.dp),
