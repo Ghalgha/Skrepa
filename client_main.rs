@@ -1484,7 +1484,7 @@ async fn run_client_diagnostics_with_credentials(
     if alive.is_empty() && tunnel_receiving.as_ref().is_some_and(|check| check()) {
         reporter.step("server", "Ответ сервера через VK", "skip", "сервер не отвечает на пробы, но данные по туннелю идут");
         let verdict = client_diag_verdict("server_old", "warn", "Старая версия сервера — диагностика недоступна",
-            "Туннель работает, но на сервере старая версия wdtt-server: она не отвечает на диагностические пробы. Обновите сервер, чтобы проверка могла называть причины сбоев.",
+            "Туннель работает, но на сервере устаревшая версия сервера: она не отвечает на диагностические пробы. Обновите сервер, чтобы проверка могла называть причины сбоев.",
             Vec::new(), facts);
         relay.close();
         return client_diag_finish(&reporter, verdict, trigger);
@@ -1512,7 +1512,7 @@ async fn run_client_diagnostics_with_credentials(
                         reporter.step("ports", "Другие порты сервера", "skip", "старый сервер — проверить нельзя");
                     }
                     reporter.step("legacy", "Обычное подключение", "ok", &format!("подключение по WG работает, {rtt} мс"));
-                    let mut text = format!("Сервер работает: подключение по WG проходит за {rtt} мс, пароль верный. Но на нём старая версия wdtt-server — она не отвечает на диагностические пробы, поэтому подробная проверка недоступна. Обновите сервер, чтобы проверка могла называть причины сбоев.");
+                    let mut text = format!("Сервер работает: подключение по WG проходит за {rtt} мс, пароль верный. Но на нём устаревшая версия сервера — она не отвечает на диагностические пробы, поэтому подробная проверка недоступна. Обновите сервер, чтобы проверка могла называть причины сбоев.");
                     if listener != "dtls" { text.push_str(&format!(" Если режим {} не подключается, переключитесь на WG.", client_diag_listener_title(listener))); }
                     let mut legacy_facts = client_diag_with_fact(&facts, "rtt_ms", rtt.to_string());
                     legacy_facts.insert("legacy".to_owned(), "true".to_owned());
