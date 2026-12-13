@@ -323,7 +323,7 @@ fw_add_mss_clamping() {
     local subnet="$1"
     case "$FW_BACKEND" in
         iptables)
-            # Применяем правило ТОЛЬКО к нашей подсети WDTT
+            # Применяем правило ТОЛЬКО к нашей подсети Skrepa
             iptables -t mangle -C FORWARD -s "$subnet" -p tcp -m tcp --tcp-flags SYN,RST SYN -m comment --comment "$IPT_COMMENT" -j TCPMSS --clamp-mss-to-pmtu 2>/dev/null || \
                 iptables -t mangle -I FORWARD -s "$subnet" -p tcp -m tcp --tcp-flags SYN,RST SYN -m comment --comment "$IPT_COMMENT" -j TCPMSS --clamp-mss-to-pmtu 2>/dev/null || true
             iptables -t mangle -C FORWARD -d "$subnet" -p tcp -m tcp --tcp-flags SYN,RST SYN -m comment --comment "$IPT_COMMENT" -j TCPMSS --clamp-mss-to-pmtu 2>/dev/null || \
@@ -520,7 +520,7 @@ setup_server_secrets() {
 # ─── Systemd-сервис Skrepa ─────────────────────────────────────────────────────
 setup_wdtt_service() {
     prog 0.75 "Сервис..."
-    echo "🔧 Создание systemd-сервиса WDTT..."
+    echo "🔧 Создание systemd-сервиса Skrepa..."
 
     local direct_exec_arg=""
     local direct_fw_rule=""
@@ -632,7 +632,7 @@ do_uninstall() {
     rm -f /etc/sysctl.d/99-wdtt.conf
     sysctl --system >/dev/null 2>&1 || true
 
-    log_info "WDTT удалён. База доступа сохранена: ${WDTT_CONFIG_DIR}/${WDTT_ACCESS_DB}"
+    log_info "Skrepa удалена. База доступа сохранена: ${WDTT_CONFIG_DIR}/${WDTT_ACCESS_DB}"
 }
 
 # ─── Команда: status ─────────────────────────────────────────────────────────
