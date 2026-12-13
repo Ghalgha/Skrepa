@@ -15,11 +15,11 @@ android {
         ?.ifEmpty { null }
         ?: listOf("arm64-v8a", "armeabi-v7a", "x86_64")
 
-    namespace = "com.wdtt.client"   
+    namespace = "dev.skrp.client"   
     compileSdk = 35
     
     defaultConfig {
-        applicationId = "net.qwdtt.client"
+        applicationId = "dev.skrp.client"
         minSdk = 28
         targetSdk = 35
         versionCode = 46
