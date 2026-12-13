@@ -383,8 +383,10 @@ Rust-парсер:
 - преобразует JSON null в строку "null" в opt_string;
 - обрезает отрицательный traffic до нуля, но тест явно фиксирует сохранение NaN;
 - удаляет ASCII whitespace из Base64-текста перед декодированием;
-- пробует STANDARD и STANDARD_NO_PAD;
+- пробует STANDARD и STANDARD_NO_PAD; оба декодера Rust отклоняют символы вне Base64-алфавита;
 - использует UTF-8 loss replacement для невалидных байтов.
+
+Android `android.util.Base64.DEFAULT` ведёт себя иначе: его таблица декодирования помечает неалфавитные байты как `SKIP`, поэтому они пропускаются, а не вызывают отказ. Следовательно, Base64-строка с посторонним символом (например, `!` внутри закодированного текста) может быть принята Android и отклонена Rust. Удаление Rust только ASCII whitespace не воспроизводит эту permissive-семантику Android. Это дополнительное подтверждённое расхождение Base64-пути.
 
 В Kotlin применяются JSONObject.optString/optInt/optDouble и android.util.Base64.DEFAULT. Их семантика не должна считаться идентичной Rust автоматически. В Rust есть отдельные тесты на дробные значения, Base64 без padding, некорректный UTF-8 и NaN; эти тесты подтверждают Rust-поведение, но сами по себе не доказывают полную эквивалентность Android.
 
@@ -577,6 +579,7 @@ Manifest содержит широкие фильтры для `content://` и �
 | 22 | Обработчик ACTION_VIEW не различает custom URI и URI файла, если intent доставлен | Подтверждено | полученный qwdtt:// или wdtt:// URI передаётся в файловый ContentResolver; implicit открытие по этим схемам не заявлено в Manifest |
 | 23 | Если profiles существует как массив, servers не используется даже при пустом/непригодном profiles | Подтверждено | parsePayload возвращает null вместо перехода к servers |
 | 24 | JSON-подписка с одним пригодным профилем из файла/буфера/QR/ACTION_VIEW попадает в сценарий одиночного профиля | Подтверждено | метаданные подписки не переносятся в UI-состояние scannedProfile |
+| 25 | Android Base64.DEFAULT пропускает неалфавитные символы, Rust STANDARD/ STANDARD_NO_PAD их отклоняет | Подтверждено | некоторые Base64-строки принимаются Kotlin-импортом, но отклоняются Rust parse_payload() |
 
 ---
 
@@ -667,8 +670,8 @@ ProfilesTab.kt получает текст из файла, буфера и QR-�
 | JSON подписки с profiles[] | SubscriptionImport; записи с пустым peer пропускаются, остальные сохраняются |
 | JSON подписки с servers[] | SubscriptionImport, если profiles[] не является массивом; массив profiles[] имеет приоритет даже пустой/непригодный |
 | JSON-массив | SubscriptionImport; записи с пустым peer пропускаются, остальные сохраняются |
-| Base64 одиночного JSON | SubscriptionImport возвращает null, fallback ProfilesTab |
-| Base64 подписки | SubscriptionImport |
+| Base64 одиночного JSON | SubscriptionImport возвращает null, fallback ProfilesTab; Android Base64.DEFAULT пропускает посторонние неалфавитные байты |
+| Base64 подписки | SubscriptionImport; Android Base64.DEFAULT пропускает посторонние неалфавитные байты, Rust Base64-декодеры отклоняют их |
 | файл с URI/JSON текстом | ContentResolver → parseMultipleConfigs |
 | буфер с URI/JSON текстом | clipboard → parseMultipleConfigs |
 | QR с URI/JSON текстом | ML Kit → parseMultipleConfigs |
