@@ -748,8 +748,8 @@ private fun PasswordFormSheet(
 }
 
 /**
- * Клик по карточке — сразу готовые ссылки Skrepa (qwdtt://config, наш
- * основной формат с QR) и легаси WDTT (wdtt://host:port:port:port:pass:hash,
+ * Клик по карточке — сразу готовые ссылки Skrepa (основной URI-формат,
+ * с QR) и ссылка старого формата (wdtt://host:port:port:port:pass:hash,
  * см. parseQrConfig в ProfilesTab.kt) плюс QR-код на первую из них, чтобы
  * не объяснять человеку вручную, что вводить в приложение.
  */
@@ -771,7 +771,7 @@ private fun PasswordDetailsSheet(
     var qrBitmap by remember(entry.password) { mutableStateOf<android.graphics.Bitmap?>(null) }
     var unbindingDeviceId by remember(entry.password) { mutableStateOf<String?>(null) }
 
-    val qwdttLink = remember(entry, host, port) {
+    val configLink = remember(entry, host, port) {
         val peer = "$host:$port"
         val nameEsc = URLEncoder.encode(entry.label.ifBlank { entry.password }, "UTF-8")
         val peerEsc = URLEncoder.encode(peer, "UTF-8")
@@ -784,16 +784,16 @@ private fun PasswordDetailsSheet(
         }
         "qwdtt://config?name=$nameEsc&peer=$peerEsc&hashes=$hashesEsc&workers=18&port=9000&pass=$passEsc$extra"
     }
-    val wdttLink = remember(entry, host, port) {
+    val legacyLink = remember(entry, host, port) {
         // wdtt://<server_ip>:<dtls_port>:<wg_port>:<local_port>:<password>:<vk_hash>
         // wg_port/local_port тут неизвестны админ-API — используем те же
         // дефолты, что и остальной клиент (56001/9000).
         if (entry.vkHash.isBlank()) "" else "wdtt://$host:$port:56001:9000:${entry.password}:${entry.vkHash}"
     }
 
-    LaunchedEffect(qwdttLink) {
+    LaunchedEffect(configLink) {
         scope.launch(Dispatchers.Default) {
-            val bmp = generateQrCode(qwdttLink, 600)
+            val bmp = generateQrCode(configLink, 600)
             withContext(Dispatchers.Main) { qrBitmap = bmp }
         }
     }
@@ -849,17 +849,17 @@ private fun PasswordDetailsSheet(
 
             LinkRow(
                 label = "Ссылка Skrepa",
-                value = qwdttLink,
+                value = configLink,
                 onCopy = {
-                    clipboard.setText(AnnotatedString(qwdttLink))
+                    clipboard.setText(AnnotatedString(configLink))
                 },
             )
-            if (wdttLink.isNotEmpty()) {
+            if (legacyLink.isNotEmpty()) {
                 LinkRow(
                     label = "Ссылка старого формата",
-                    value = wdttLink,
+                    value = legacyLink,
                     onCopy = {
-                        clipboard.setText(AnnotatedString(wdttLink))
+                        clipboard.setText(AnnotatedString(legacyLink))
                     },
                 )
             }
