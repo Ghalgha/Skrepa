@@ -616,7 +616,7 @@ class TunnelService : Service() {
         val pm = getSystemService(POWER_SERVICE) as PowerManager
         wakeLock = pm.newWakeLock(
             PowerManager.PARTIAL_WAKE_LOCK,
-            "wdtt:tunnel_cpu"
+            "skrepa:tunnel_cpu"
         ).apply { 
             setReferenceCounted(false)
             acquire() 
@@ -636,7 +636,7 @@ class TunnelService : Service() {
             WifiManager.WIFI_MODE_FULL_HIGH_PERF
         }
         
-        wifiLock = wm.createWifiLock(mode, "wdtt:wifi_perf").apply { 
+        wifiLock = wm.createWifiLock(mode, "skrepa:wifi_perf").apply { 
             setReferenceCounted(false)
             acquire() 
         }

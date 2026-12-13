@@ -103,8 +103,8 @@ private object VkAuthJoinScripts {
 
     const val INTERCEPTOR = """
         (function() {
-            if (window.__wdtt_vk_auth_installed) return;
-            window.__wdtt_vk_auth_installed = true;
+            if (window.__skrepa_vk_auth_installed) return;
+            window.__skrepa_vk_auth_installed = true;
 
             function tryEmitTurnServer(data) {
                 if (!data) return;
@@ -113,7 +113,7 @@ private object VkAuthJoinScripts {
                     ts = data.response.turn_server;
                 }
                 if (ts && ts.username && ts.credential && ts.urls) {
-                    window.WdttVkAuth.onTurnServer(JSON.stringify(ts));
+                    window.SkrepaVkAuth.onTurnServer(JSON.stringify(ts));
                 }
             }
 
@@ -133,7 +133,7 @@ private object VkAuthJoinScripts {
             const origXHROpen = XMLHttpRequest.prototype.open;
             const origXHRSend = XMLHttpRequest.prototype.send;
             XMLHttpRequest.prototype.open = function(method, url) {
-                this._wdtt_url = url;
+                this._skrepa_url = url;
                 return origXHROpen.apply(this, arguments);
             };
             XMLHttpRequest.prototype.send = function() {
@@ -152,10 +152,10 @@ private object VkAuthJoinScripts {
     const val AUTO_JOIN_SETUP = """
         (function() {
             // Всегда переустанавливаем хелперы: после bfcache/SPA ready мог остаться true,
-            // а __wdtt_autoJoinTry — устаревшим → тихий режим «кнопка не найдена» со 2-го раза.
-            window.__wdtt_auto_join_ready = true;
-            window.__wdtt_auto_join_clicks = window.__wdtt_auto_join_clicks || 0;
-            window.__wdtt_auto_join_done = false;
+            // а __skrepa_autoJoinTry — устаревшим → тихий режим «кнопка не найдена» со 2-го раза.
+            window.__skrepa_auto_join_ready = true;
+            window.__skrepa_auto_join_clicks = window.__skrepa_auto_join_clicks || 0;
+            window.__skrepa_auto_join_done = false;
 
             var rejectPhrases = [
                 'открыть в приложении',
@@ -236,48 +236,48 @@ private object VkAuthJoinScripts {
                 } catch (e2) {}
             }
 
-            window.__wdtt_autoJoinTry = function() {
+            window.__skrepa_autoJoinTry = function() {
                 // Не блокируем навсегда: клик мог попасть в пустоту / SPA ещё не готова.
-                if (window.__wdtt_auto_join_done) return '';
+                if (window.__skrepa_auto_join_done) return '';
                 var pick = pickBest(50) || pickBest(35);
                 if (!pick) return '';
                 fireClick(pick.el);
-                window.__wdtt_auto_join_clicks = (window.__wdtt_auto_join_clicks || 0) + 1;
-                window.__wdtt_auto_join_done = true;
-                setTimeout(function() { window.__wdtt_auto_join_done = false; }, 2200);
+                window.__skrepa_auto_join_clicks = (window.__skrepa_auto_join_clicks || 0) + 1;
+                window.__skrepa_auto_join_done = true;
+                setTimeout(function() { window.__skrepa_auto_join_done = false; }, 2200);
                 return 'clicked(score=' + pick.score + '):' + pick.text.substring(0, 60);
             };
 
             try {
-                if (window.__wdtt_auto_join_observer) {
-                    window.__wdtt_auto_join_observer.disconnect();
+                if (window.__skrepa_auto_join_observer) {
+                    window.__skrepa_auto_join_observer.disconnect();
                 }
             } catch (e) {}
-            window.__wdtt_auto_join_observer = new MutationObserver(function() {
-                try { window.__wdtt_autoJoinTry(); } catch (e) {}
+            window.__skrepa_auto_join_observer = new MutationObserver(function() {
+                try { window.__skrepa_autoJoinTry(); } catch (e) {}
             });
             var root = document.documentElement || document.body;
             if (root) {
-                window.__wdtt_auto_join_observer.observe(root, { childList: true, subtree: true });
+                window.__skrepa_auto_join_observer.observe(root, { childList: true, subtree: true });
             }
             setTimeout(function() {
-                try { window.__wdtt_auto_join_observer && window.__wdtt_auto_join_observer.disconnect(); } catch(e) {}
+                try { window.__skrepa_auto_join_observer && window.__skrepa_auto_join_observer.disconnect(); } catch(e) {}
             }, 45000);
             return 'ready';
         })();
     """
 
     const val AUTO_JOIN_TRY =
-        "(function(){ return (window.__wdtt_autoJoinTry && window.__wdtt_autoJoinTry()) || ''; })();"
+        "(function(){ return (window.__skrepa_autoJoinTry && window.__skrepa_autoJoinTry()) || ''; })();"
 
     const val AUTO_JOIN_RESET = """
         (function(){
-            try { if (window.__wdtt_auto_join_observer) window.__wdtt_auto_join_observer.disconnect(); } catch(e) {}
-            window.__wdtt_auto_join_observer = null;
-            window.__wdtt_auto_join_clicks = 0;
-            window.__wdtt_auto_join_ready = false;
-            window.__wdtt_auto_join_done = false;
-            window.__wdtt_autoJoinTry = null;
+            try { if (window.__skrepa_auto_join_observer) window.__skrepa_auto_join_observer.disconnect(); } catch(e) {}
+            window.__skrepa_auto_join_observer = null;
+            window.__skrepa_auto_join_clicks = 0;
+            window.__skrepa_auto_join_ready = false;
+            window.__skrepa_auto_join_done = false;
+            window.__skrepa_autoJoinTry = null;
         })();
     """
 
@@ -505,7 +505,7 @@ object VkAuthWebViewManager {
                 try {
                     wv.stopLoading()
                     wv.loadUrl("about:blank")
-                    try { wv.removeJavascriptInterface("WdttVkAuth") } catch (_: Exception) {}
+                    try { wv.removeJavascriptInterface("SkrepaVkAuth") } catch (_: Exception) {}
                     wv.webViewClient = WebViewClient()
                     wv.webChromeClient = null
                     wv.onPause()
@@ -641,7 +641,7 @@ object VkAuthWebViewManager {
                         fun onError(message: String) {
                             finishWith(Result.failure(Exception(message)))
                         }
-                    }, "WdttVkAuth")
+                    }, "SkrepaVkAuth")
 
                     webViewClient = object : WebViewClient() {
                         override fun onPageStarted(view: WebView?, url: String?, favicon: android.graphics.Bitmap?) {
@@ -1002,14 +1002,14 @@ object VkAuthWebViewManager {
 
     internal const val LOGIN_ERROR_WATCHER_JS = """
         (function() {
-            if (window.__wdtt_login_err_watch) return;
-            window.__wdtt_login_err_watch = true;
+            if (window.__skrepa_login_err_watch) return;
+            window.__skrepa_login_err_watch = true;
             function check() {
                 try {
                     var t = (document.body && document.body.innerText) || '';
                     var low = t.toLowerCase();
                     if (low.indexOf('unknown method') !== -1) {
-                        window.WdttVkAuth.onLoginPageError('Unknown method passed');
+                        window.SkrepaVkAuth.onLoginPageError('Unknown method passed');
                     }
                 } catch(e) {}
             }
@@ -1126,7 +1126,7 @@ class VkAuthActivity : ComponentActivity() {
                 url: String(location.href || ''),
                 ready: String(document.readyState || ''),
                 title: String(document.title || ''),
-                clicks: window.__wdtt_auto_join_clicks || 0,
+                clicks: window.__skrepa_auto_join_clicks || 0,
                 buttons: buttons,
                 body: body
             });
@@ -1378,7 +1378,7 @@ class VkAuthActivity : ComponentActivity() {
                                                 }
                                                 finish()
                                             }
-                                        }, "WdttVkAuth")
+                                        }, "SkrepaVkAuth")
 
                                         webViewClient = object : WebViewClient() {
                                             override fun onPageStarted(view: WebView?, url: String?, favicon: android.graphics.Bitmap?) {
@@ -1544,7 +1544,7 @@ class VkAuthActivity : ComponentActivity() {
         if (wv != null) {
             VkAuthWebViewManager.applyAuthWebSettings(wv, applicationContext, loginFlowAttempt)
             wv.evaluateJavascript(
-                "window.__wdtt_login_err_watch=false;",
+                "window.__skrepa_login_err_watch=false;",
                 null
             )
             wv.loadUrl(nextUrl, VkAuthWebViewManager.authLoadHeaders())

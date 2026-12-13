@@ -38,7 +38,7 @@ object TunFdBridge {
     private const val MAX_ATTEMPTS = 25 // 25 × 200мс = 5с общего окна ожидания
 
     /** Голое имя сокета (без "@") — то же имя должен слушать go_client (-tun-fd-sock). */
-    fun newSocketName(): String = "wdtt_tun_fd_${android.os.Process.myPid()}_${System.nanoTime()}"
+    fun newSocketName(): String = "skrepa_tun_fd_${android.os.Process.myPid()}_${System.nanoTime()}"
 
     /** То же имя с "@" — так его должен указывать go_client в -tun-fd-sock. */
     fun goSockPath(name: String): String = "@$name"

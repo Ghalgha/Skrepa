@@ -70,8 +70,8 @@ object CaptchaWebViewManager {
     // Interceptor: перехватывает ответ captchaNotRobot.check → достаёт success_token
     private val interceptorJSCode = """
         (function() {
-            if (window.__wdtt_interceptor_installed) return;
-            window.__wdtt_interceptor_installed = true;
+            if (window.__skrepa_interceptor_installed) return;
+            window.__skrepa_interceptor_installed = true;
 
             const origFetch = window.fetch;
             window.fetch = async function() {
@@ -83,14 +83,14 @@ object CaptchaWebViewManager {
                     try {
                         const data = await clone.json();
                         if (data.response && data.response.success_token) {
-                            window.WdttCaptcha.onSuccess(data.response.success_token);
+                            window.SkrepaCaptcha.onSuccess(data.response.success_token);
                         } else if (
                             data.response &&
                             data.response.show_captcha_type === 'slider'
                         ) {
-                            window.WdttCaptcha.onSliderDetected('check_response');
+                            window.SkrepaCaptcha.onSliderDetected('check_response');
                         } else if (data.error) {
-                            window.WdttCaptcha.onError(JSON.stringify(data.error));
+                            window.SkrepaCaptcha.onError(JSON.stringify(data.error));
                         }
                     } catch(e) {}
                     return response;
@@ -101,24 +101,24 @@ object CaptchaWebViewManager {
             const origXHROpen = XMLHttpRequest.prototype.open;
             const origXHRSend = XMLHttpRequest.prototype.send;
             XMLHttpRequest.prototype.open = function(method, url) {
-                this._wdtt_url = url;
+                this._skrepa_url = url;
                 return origXHROpen.apply(this, arguments);
             };
             XMLHttpRequest.prototype.send = function() {
                 const xhr = this;
-                if (xhr._wdtt_url && xhr._wdtt_url.includes('captchaNotRobot.check')) {
+                if (xhr._skrepa_url && xhr._skrepa_url.includes('captchaNotRobot.check')) {
                     xhr.addEventListener('load', function() {
                         try {
                             const data = JSON.parse(xhr.responseText);
                             if (data.response && data.response.success_token) {
-                                window.WdttCaptcha.onSuccess(data.response.success_token);
+                                window.SkrepaCaptcha.onSuccess(data.response.success_token);
                             } else if (
                                 data.response &&
                                 data.response.show_captcha_type === 'slider'
                             ) {
-                                window.WdttCaptcha.onSliderDetected('check_response');
+                                window.SkrepaCaptcha.onSliderDetected('check_response');
                             } else if (data.error) {
-                                window.WdttCaptcha.onError(JSON.stringify(data.error));
+                                window.SkrepaCaptcha.onError(JSON.stringify(data.error));
                             }
                         } catch(e) {}
                     });
@@ -234,7 +234,7 @@ object CaptchaWebViewManager {
                         userAgentString = ua
                     }
 
-                    addJavascriptInterface(CaptchaJSBridge(), "WdttCaptcha")
+                    addJavascriptInterface(CaptchaJSBridge(), "SkrepaCaptcha")
 
                     webViewClient = object : WebViewClient() {
                         override fun onPageStarted(
@@ -313,7 +313,7 @@ object CaptchaWebViewManager {
             try {
                 wv.stopLoading()
                 wv.loadUrl("about:blank")
-                try { wv.removeJavascriptInterface("WdttCaptcha") } catch (_: Exception) {}
+                try { wv.removeJavascriptInterface("SkrepaCaptcha") } catch (_: Exception) {}
                 wv.webViewClient = WebViewClient()
                 wv.webChromeClient = null
                 wv.onPause()
