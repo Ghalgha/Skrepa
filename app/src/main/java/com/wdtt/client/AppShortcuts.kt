@@ -1,4 +1,4 @@
-package com.wdtt.client
+package dev.skrp.client
 
 import android.content.Context
 import android.content.pm.ShortcutManager
@@ -8,8 +8,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 object AppShortcuts {
-    const val ACTION_START_TUNNEL = "com.wdtt.client.shortcut.START_TUNNEL"
-    const val ACTION_STOP_TUNNEL = "com.wdtt.client.shortcut.STOP_TUNNEL"
+    const val ACTION_START_TUNNEL = "dev.skrp.client.shortcut.START_TUNNEL"
+    const val ACTION_STOP_TUNNEL = "dev.skrp.client.shortcut.STOP_TUNNEL"
 
     private val removedShortcutIds = listOf(
         "shortcut_add_profile",

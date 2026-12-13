@@ -1,4 +1,4 @@
-package com.wdtt.client
+package dev.skrp.client
 
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode

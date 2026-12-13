@@ -1,4 +1,4 @@
-package com.wdtt.client.ui
+package dev.skrp.client.ui
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement

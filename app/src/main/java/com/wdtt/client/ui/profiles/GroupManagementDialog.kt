@@ -1,4 +1,4 @@
-package com.wdtt.client.ui
+package dev.skrp.client.ui
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
@@ -15,8 +15,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.RssFeed
-import com.wdtt.client.ProfileGroup
-import com.wdtt.client.ProfilesStore
+import dev.skrp.client.ProfileGroup
+import dev.skrp.client.ProfilesStore
 import kotlinx.coroutines.launch
 import java.util.UUID
 

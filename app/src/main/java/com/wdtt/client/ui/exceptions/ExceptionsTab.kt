@@ -1,4 +1,4 @@
-package com.wdtt.client.ui
+package dev.skrp.client.ui
 
 import android.content.pm.PackageManager
 import android.widget.Toast
@@ -43,10 +43,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.graphics.drawable.toBitmap
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.wdtt.client.BypassRoutes
-import com.wdtt.client.BypassShare
-import com.wdtt.client.SettingsStore
-import com.wdtt.client.TunnelManager
+import dev.skrp.client.BypassRoutes
+import dev.skrp.client.BypassShare
+import dev.skrp.client.SettingsStore
+import dev.skrp.client.TunnelManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first

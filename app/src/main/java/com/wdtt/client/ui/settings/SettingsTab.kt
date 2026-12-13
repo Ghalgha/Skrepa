@@ -1,4 +1,4 @@
-package com.wdtt.client.ui
+package dev.skrp.client.ui
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -33,9 +33,9 @@ import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.rounded.NetworkCheck
 import androidx.compose.runtime.snapshotFlow
-import com.wdtt.client.ConnectionDiagnostics
-import com.wdtt.client.DiagSeverity
-import com.wdtt.client.AppColors
+import dev.skrp.client.ConnectionDiagnostics
+import dev.skrp.client.DiagSeverity
+import dev.skrp.client.AppColors
 import kotlinx.coroutines.withTimeoutOrNull
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -59,11 +59,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.wdtt.client.PeerAddress
-import com.wdtt.client.BypassRoutes
-import com.wdtt.client.SettingsStore
-import com.wdtt.client.TunnelManager
-import com.wdtt.client.TunnelService
+import dev.skrp.client.PeerAddress
+import dev.skrp.client.BypassRoutes
+import dev.skrp.client.SettingsStore
+import dev.skrp.client.TunnelManager
+import dev.skrp.client.TunnelService
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -78,10 +78,10 @@ import android.widget.Toast
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import com.wdtt.client.VkAuthWebViewManager
-import com.wdtt.client.VkAccount
-import com.wdtt.client.VkAccountInfo
-import com.wdtt.client.ManlCaptchaWebViewManager
+import dev.skrp.client.VkAuthWebViewManager
+import dev.skrp.client.VkAccount
+import dev.skrp.client.VkAccountInfo
+import dev.skrp.client.ManlCaptchaWebViewManager
 import kotlin.math.roundToInt
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -92,9 +92,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.material3.Switch
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.ui.draw.scale
-import com.wdtt.client.NotificationHelper
-import com.wdtt.client.isNewerVersion
-import com.wdtt.client.stripVkUrlStatic
+import dev.skrp.client.NotificationHelper
+import dev.skrp.client.isNewerVersion
+import dev.skrp.client.stripVkUrlStatic
 
 private const val WORKERS_PER_GROUP = 9
 
@@ -200,7 +200,7 @@ fun SettingsTabContent(
     }
     val detailedLogs by settingsStore.detailedLogs.collectAsStateWithLifecycle(initialValue = false)
     val updateCheckIntervalHours by settingsStore.updateCheckIntervalHours.collectAsStateWithLifecycle(
-        initialValue = com.wdtt.client.DEFAULT_UPDATE_CHECK_INTERVAL_HOURS
+        initialValue = dev.skrp.client.DEFAULT_UPDATE_CHECK_INTERVAL_HOURS
     )
     val includeBetaUpdates by settingsStore.includeBetaUpdates.collectAsStateWithLifecycle(initialValue = false)
     val subscriptionAutoRefreshHours by settingsStore.subscriptionAutoRefreshHours.collectAsStateWithLifecycle(
@@ -213,7 +213,7 @@ fun SettingsTabContent(
     val savedPeer by settingsStore.peer.collectAsStateWithLifecycle(initialValue = "")
     val savedWorkers by settingsStore.workersPerHash.collectAsStateWithLifecycle(initialValue = 18)
 
-    val profilesStore = remember { com.wdtt.client.ProfilesStore(context) }
+    val profilesStore = remember { dev.skrp.client.ProfilesStore(context) }
     val profiles by profilesStore.profiles.collectAsStateWithLifecycle(initialValue = emptyList())
 
     val cooldownSeconds by TunnelManager.cooldownSeconds.collectAsStateWithLifecycle()
@@ -561,7 +561,7 @@ fun SettingsTabContent(
 
     /** switchToLogs=false — запуск из диагностики: пользователь смотрит на проверку, не уводим его в «Логи». */
     fun requestVpnAndStart(switchToLogs: Boolean = true) {
-        (context as? com.wdtt.client.MainActivity)?.requestNotificationPermissionIfNeeded()
+        (context as? dev.skrp.client.MainActivity)?.requestNotificationPermissionIfNeeded()
         TunnelManager.beginConnecting()
         val proceed = {
             // Переключение на «Логи» только когда VPN уже выдан — иначе launcher вкладки уничтожается.
@@ -574,7 +574,7 @@ fun SettingsTabContent(
             proceed()
             return
         }
-        val activity = context as? com.wdtt.client.MainActivity
+        val activity = context as? dev.skrp.client.MainActivity
         if (activity != null) {
             activity.prepareVpnThen(proceed)
         } else if (VpnService.prepare(context) == null) {
@@ -1103,13 +1103,13 @@ fun SettingsTabContent(
                             )
                         }
                         Switch(
-                            checked = updateCheckIntervalHours != com.wdtt.client.UPDATE_CHECK_NEVER,
+                            checked = updateCheckIntervalHours != dev.skrp.client.UPDATE_CHECK_NEVER,
                             onCheckedChange = { enabled ->
                                 scope.launch {
                                     val newInterval = if (enabled) {
-                                        com.wdtt.client.DEFAULT_UPDATE_CHECK_INTERVAL_HOURS
+                                        dev.skrp.client.DEFAULT_UPDATE_CHECK_INTERVAL_HOURS
                                     } else {
-                                        com.wdtt.client.UPDATE_CHECK_NEVER
+                                        dev.skrp.client.UPDATE_CHECK_NEVER
                                     }
                                     settingsStore.saveUpdateCheckIntervalHours(newInterval)
                                 }
@@ -1166,7 +1166,7 @@ fun SettingsTabContent(
                                 )
                                 OutlinedButton(
                                     onClick = {
-                                        (context as? com.wdtt.client.MainActivity)?.let { activity ->
+                                        (context as? dev.skrp.client.MainActivity)?.let { activity ->
                                             if (Build.VERSION.SDK_INT >= 33 &&
                                                 !NotificationHelper.hasPostNotificationsPermission(context)
                                             ) {
@@ -1563,7 +1563,7 @@ fun SettingsTabContent(
                         color = MaterialTheme.colorScheme.primary
                     )
 
-                    val currentVersion = remember { "v${com.wdtt.client.BuildConfig.VERSION_NAME.removePrefix("v")}" }
+                    val currentVersion = remember { "v${dev.skrp.client.BuildConfig.VERSION_NAME.removePrefix("v")}" }
                     var isCheckingUpdates by remember { mutableStateOf(false) }
                     val updateLatestVersion by settingsStore.updateLatestVersion.collectAsStateWithLifecycle(initialValue = "")
                     val updateLastError by settingsStore.updateLastError.collectAsStateWithLifecycle(initialValue = "")
@@ -1778,7 +1778,7 @@ fun SettingsTabContent(
                                     scope.launch {
                                         isCheckingUpdates = true
                                         try {
-                                            val release = com.wdtt.client.fetchLatestReleaseInfo(
+                                            val release = dev.skrp.client.fetchLatestReleaseInfo(
                                                 currentVersion,
                                                 includeBetaUpdates,
                                             )
@@ -2788,7 +2788,7 @@ fun HashesDialog(
     var isChecking by remember { mutableStateOf(false) }
     var isGenerating by remember { mutableStateOf(false) }
     var checkJob by remember { mutableStateOf<Job?>(null) }
-    var checkResults by remember { mutableStateOf<Map<Int, com.wdtt.client.HashCheckResult>>(emptyMap()) }
+    var checkResults by remember { mutableStateOf<Map<Int, dev.skrp.client.HashCheckResult>>(emptyMap()) }
     var menuExpanded by remember { mutableStateOf(false) }
     var vkLoginBusy by remember { mutableStateOf(false) }
 
@@ -2830,7 +2830,7 @@ fun HashesDialog(
             val emptyCount = (SettingsStore.MAX_VK_HASHES - filledHashes.size).coerceAtLeast(1)
             try {
                 val result = withContext(Dispatchers.IO) {
-                    com.wdtt.client.VkCallHashGenerator.generateHashes(context, emptyCount)
+                    dev.skrp.client.VkCallHashGenerator.generateHashes(context, emptyCount)
                 }
                 result.fold(
                     onSuccess = { newHashes ->
@@ -2886,7 +2886,7 @@ fun HashesDialog(
         checkJob = scope.launch {
             isChecking = true
             checkResults = checkableHashes.associate { (slot, hash) ->
-                slot to com.wdtt.client.HashCheckResult(
+                slot to dev.skrp.client.HashCheckResult(
                     hash = hash,
                     status = "pending",
                     message = "В очереди"
@@ -2894,7 +2894,7 @@ fun HashesDialog(
             }
             try {
                 val results = withContext(Dispatchers.IO) {
-                    com.wdtt.client.HashCheckHelper.checkHashes(
+                    dev.skrp.client.HashCheckHelper.checkHashes(
                         context = context,
                         hashes = checkableHashes,
                         captchaMode = captchaMode,
@@ -2911,7 +2911,7 @@ fun HashesDialog(
             } catch (e: Exception) {
                 val message = e.message ?: "Сбой диагностики"
                 checkResults = checkableHashes.associate { (slot, hash) ->
-                    slot to (checkResults[slot] ?: com.wdtt.client.HashCheckResult(
+                    slot to (checkResults[slot] ?: dev.skrp.client.HashCheckResult(
                         hash = hash,
                         status = "error",
                         message = message
@@ -3077,7 +3077,7 @@ fun HashesDialog(
                                 if (vkLoginBusy) return@Button
                                 vkLoginBusy = true
                                 TunnelManager.scope.launch {
-                                    val result = com.wdtt.client.VkAccountSetup.enableAndLogin(context)
+                                    val result = dev.skrp.client.VkAccountSetup.enableAndLogin(context)
                                     withContext(Dispatchers.Main) {
                                         vkLoginBusy = false
                                         vkLoggedIn.value = VkAuthWebViewManager.hasVkSessionCookie()
@@ -3188,7 +3188,7 @@ private fun HashSlotCard(
     label: String,
     required: Boolean,
     value: String,
-    result: com.wdtt.client.HashCheckResult?,
+    result: dev.skrp.client.HashCheckResult?,
     enabled: Boolean,
     onValueChange: (String) -> Unit,
     onCopy: () -> Unit,
@@ -3445,9 +3445,9 @@ private fun GoDnsSettingsSection(
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     // DNS текущей сети: перечитываем при открытии списка — сеть могла смениться.
-    var networkDns by remember { mutableStateOf(com.wdtt.client.NetworkDns.current(context)) }
+    var networkDns by remember { mutableStateOf(dev.skrp.client.NetworkDns.current(context)) }
     LaunchedEffect(expanded, goDnsPreset) {
-        networkDns = com.wdtt.client.NetworkDns.current(context)
+        networkDns = dev.skrp.client.NetworkDns.current(context)
     }
 
     val udpPresets = remember {
@@ -3628,8 +3628,8 @@ private fun GoDnsSettingsSection(
                     isCheckingDns = true
                     checkResultText = null
                     try {
-                        networkDns = com.wdtt.client.NetworkDns.current(context)
-                        val result = com.wdtt.client.GoDnsProbe.checkPreset(
+                        networkDns = dev.skrp.client.NetworkDns.current(context)
+                        val result = dev.skrp.client.GoDnsProbe.checkPreset(
                             preset = goDnsPreset,
                             customRaw = goDnsCustomInput,
                             dohCustomRaw = goDnsDohCustomInput,

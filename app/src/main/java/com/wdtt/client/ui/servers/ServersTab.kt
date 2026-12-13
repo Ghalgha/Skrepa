@@ -1,4 +1,4 @@
-package com.wdtt.client.ui
+package dev.skrp.client.ui
 
 import android.content.Intent
 import android.os.Build
@@ -68,8 +68,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.wdtt.client.ManagedServer
-import com.wdtt.client.ServersStore
+import dev.skrp.client.ManagedServer
+import dev.skrp.client.ServersStore
 import kotlinx.coroutines.launch
 
 private sealed class ServersTabScreen {
@@ -629,7 +629,7 @@ private fun ServerListScreen(
                     // успевало подморозить процесс между серверами, и второй
                     // деплой либо не стартовал, либо тихо обрывался. Теперь
                     // держим сервис живым один раз на ВЕСЬ мультидеплой.
-                    val startIntent = Intent(appContext, com.wdtt.client.TunnelService::class.java).apply { action = "DEPLOY_START" }
+                    val startIntent = Intent(appContext, dev.skrp.client.TunnelService::class.java).apply { action = "DEPLOY_START" }
                     if (Build.VERSION.SDK_INT >= 26) appContext.startForegroundService(startIntent) else appContext.startService(startIntent)
                     try {
                         performMultiDeploy(
@@ -648,7 +648,7 @@ private fun ServerListScreen(
                         activeDeployingServerId = null
                         multiDeployJob = null
                         try {
-                            appContext.startService(Intent(appContext, com.wdtt.client.TunnelService::class.java).apply { action = "DEPLOY_STOP" })
+                            appContext.startService(Intent(appContext, dev.skrp.client.TunnelService::class.java).apply { action = "DEPLOY_STOP" })
                         } catch (_: Exception) {}
                         exitMultiSelect()
                     }

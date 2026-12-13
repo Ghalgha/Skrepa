@@ -1,4 +1,4 @@
-package com.wdtt.client
+package dev.skrp.client
 
 import android.app.Application
 import android.content.Context

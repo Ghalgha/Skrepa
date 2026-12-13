@@ -1,4 +1,4 @@
-package com.wdtt.client.ui
+package dev.skrp.client.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -44,9 +44,9 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.PlatformTextStyle
-import com.wdtt.client.PeerAddress
-import com.wdtt.client.ConnectionProfile
-import com.wdtt.client.ProfilesStore
+import dev.skrp.client.PeerAddress
+import dev.skrp.client.ConnectionProfile
+import dev.skrp.client.ProfilesStore
 import android.widget.Toast
 import org.json.JSONObject
 import java.net.HttpURLConnection
@@ -55,7 +55,7 @@ import java.net.URLEncoder
 import java.security.MessageDigest
 import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
-import com.wdtt.client.SettingsStore
+import dev.skrp.client.SettingsStore
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
@@ -63,8 +63,8 @@ import org.json.JSONArray
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 import java.util.zip.ZipEntry
-import com.wdtt.client.ProfileGroup
-import com.wdtt.client.ProfileSubscription
+import dev.skrp.client.ProfileGroup
+import dev.skrp.client.ProfileSubscription
 import java.util.UUID
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -150,8 +150,8 @@ fun ProfilesTab(
         }
     }
 
-    val pingResults = com.wdtt.client.PingHelper.pingResults
-    val pingingState = com.wdtt.client.PingHelper.pingingState
+    val pingResults = dev.skrp.client.PingHelper.pingResults
+    val pingingState = dev.skrp.client.PingHelper.pingingState
     val pingJobs = remember { mutableMapOf<String, Job>() }
 
     fun pingProfile(profile: ConnectionProfile) {
@@ -162,7 +162,7 @@ fun ProfilesTab(
                 // Resolve effective hashes: use global if profile says so
                 val effectiveHashes = if (profile.useGlobalHashes) globalHashes.ifEmpty { profile.vkHashes } else profile.vkHashes
                 val profileWithHashes = profile.copy(vkHashes = effectiveHashes)
-                val result = com.wdtt.client.PingHelper.measurePing(context, profileWithHashes)
+                val result = dev.skrp.client.PingHelper.measurePing(context, profileWithHashes)
                 pingResults[profile.id] = result
             } finally {
                 pingingState[profile.id] = false
@@ -177,11 +177,11 @@ fun ProfilesTab(
 
     fun checkProfile(profile: ConnectionProfile) {
         diagProfileId = profile.id
-        if (com.wdtt.client.ProfileDiagnostics.isRunning(profile.id)) return
+        if (dev.skrp.client.ProfileDiagnostics.isRunning(profile.id)) return
         val effectiveHashes = if (profile.useGlobalHashes) globalHashes.ifEmpty { profile.vkHashes } else profile.vkHashes
         // Не rememberCoroutineScope: уход с вкладки не должен обрывать проверку.
-        com.wdtt.client.TunnelManager.scope.launch {
-            val rtt = com.wdtt.client.ProfileDiagnostics.run(context, profile, effectiveHashes)
+        dev.skrp.client.TunnelManager.scope.launch {
+            val rtt = dev.skrp.client.ProfileDiagnostics.run(context, profile, effectiveHashes)
             withContext(Dispatchers.Main) { pingResults[profile.id] = rtt }
         }
     }
@@ -1692,7 +1692,7 @@ fun ProfilesTab(
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 // Полная проверка профиля (как на главной): TURN,
                                 // ответ сервера, пароль, порты, крупные пакеты.
-                                val checking = com.wdtt.client.ProfileDiagnostics.isRunning(profile.id)
+                                val checking = dev.skrp.client.ProfileDiagnostics.isRunning(profile.id)
                                 androidx.compose.material3.FilledIconButton(
                                     onClick = { checkProfile(profile) },
                                     modifier = Modifier.size(28.dp),
@@ -1979,7 +1979,7 @@ fun ProfilesTab(
                         showCreateSheet = false
                         try {
                             val activity = run {
-                                val currentAct = com.wdtt.client.MainActivity.currentActivity
+                                val currentAct = dev.skrp.client.MainActivity.currentActivity
                                 if (currentAct != null) return@run currentAct
                                 var c = context
                                 while (c is android.content.ContextWrapper) {
@@ -2033,7 +2033,7 @@ fun ProfilesTab(
         if (profile == null) {
             diagProfileId = null
         } else {
-            val diagState = com.wdtt.client.ProfileDiagnostics.states[id] ?: com.wdtt.client.DiagnosticsState()
+            val diagState = dev.skrp.client.ProfileDiagnostics.states[id] ?: dev.skrp.client.DiagnosticsState()
             DiagnosticsSheet(
                 state = diagState,
                 tunnelActive = true,
@@ -2041,7 +2041,7 @@ fun ProfilesTab(
                 onAction = {},
                 onCopy = {
                     val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-                    val report = "Профиль: ${profile.name}\n" + com.wdtt.client.ConnectionDiagnostics.reportText(diagState)
+                    val report = "Профиль: ${profile.name}\n" + dev.skrp.client.ConnectionDiagnostics.reportText(diagState)
                     clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Проверка профиля", report))
                     Toast.makeText(context, "Отчёт скопирован — паролей и ключей в нём нет", Toast.LENGTH_SHORT).show()
                 },
@@ -2172,7 +2172,7 @@ private data class ParsedSubscription(
 )
 
 private fun parseMultipleConfigs(rawText: String): ParsedSubscription? {
-    val parsed = com.wdtt.client.SubscriptionImport.parsePayload(rawText) ?: run {
+    val parsed = dev.skrp.client.SubscriptionImport.parsePayload(rawText) ?: run {
         val single = parseQrConfig(rawText) ?: return null
         return ParsedSubscription(profiles = listOf(single), suggestedName = single.name)
     }

@@ -1,4 +1,4 @@
-package com.wdtt.client
+package dev.skrp.client
 
 import org.json.JSONObject
 import java.text.SimpleDateFormat

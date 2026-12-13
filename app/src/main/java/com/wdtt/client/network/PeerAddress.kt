@@ -1,4 +1,4 @@
-package com.wdtt.client
+package dev.skrp.client
 
 object PeerAddress {
     fun hasExplicitPort(peer: String): Boolean {

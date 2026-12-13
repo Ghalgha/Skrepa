@@ -1,4 +1,4 @@
-package com.wdtt.client
+package dev.skrp.client
 
 import android.util.Base64
 import kotlinx.coroutines.Dispatchers

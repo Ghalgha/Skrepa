@@ -1,4 +1,4 @@
-package com.wdtt.client
+package dev.skrp.client
 
 object AppLinks {
     const val TELEGRAM_CHANNEL = "https://t.me/darkbitVPN"

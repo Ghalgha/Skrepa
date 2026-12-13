@@ -1,4 +1,4 @@
-package com.wdtt.client.ui
+package dev.skrp.client.ui
 
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.Image
@@ -71,9 +71,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.wdtt.client.AdminApiClient
-import com.wdtt.client.ManagedServer
-import com.wdtt.client.AppColors
+import dev.skrp.client.AdminApiClient
+import dev.skrp.client.ManagedServer
+import dev.skrp.client.AppColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext

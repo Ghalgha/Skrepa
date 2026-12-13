@@ -1,4 +1,4 @@
-package com.wdtt.client.ui
+package dev.skrp.client.ui
 
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -28,8 +28,8 @@ import androidx.compose.ui.unit.sp
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.EncodeHintType
 import com.google.zxing.qrcode.QRCodeWriter
-import com.wdtt.client.ConnectionProfile
-import com.wdtt.client.PeerAddress
+import dev.skrp.client.ConnectionProfile
+import dev.skrp.client.PeerAddress
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext

@@ -1,4 +1,4 @@
-package com.wdtt.client
+package dev.skrp.client
 
 /**
  * Включает принудительный полный туннель для диагностических сборок.

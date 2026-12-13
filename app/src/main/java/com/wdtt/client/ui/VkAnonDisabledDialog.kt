@@ -1,4 +1,4 @@
-package com.wdtt.client.ui
+package dev.skrp.client.ui
 
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text

@@ -1,4 +1,4 @@
-package com.wdtt.client.ui
+package dev.skrp.client.ui
 
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -34,10 +34,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.wdtt.client.ConnectionPipelineCard
-import com.wdtt.client.LogEntry
-import com.wdtt.client.TunnelManager
-import com.wdtt.client.AppColors
+import dev.skrp.client.ConnectionPipelineCard
+import dev.skrp.client.LogEntry
+import dev.skrp.client.TunnelManager
+import dev.skrp.client.AppColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.delay
@@ -409,7 +409,7 @@ private fun exportFullLog(context: android.content.Context, uiLogText: String) {
 
             val output = buildString {
                 appendLine("=== Информация о среде ===")
-                appendLine("Приложение: Skrepa ${com.wdtt.client.BuildConfig.VERSION_NAME} (build ${com.wdtt.client.BuildConfig.VERSION_CODE})")
+                appendLine("Приложение: Skrepa ${dev.skrp.client.BuildConfig.VERSION_NAME} (build ${dev.skrp.client.BuildConfig.VERSION_CODE})")
                 appendLine("Устройство: ${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL} (${android.os.Build.DEVICE})")
                 appendLine("Android: ${android.os.Build.VERSION.RELEASE} (SDK ${android.os.Build.VERSION.SDK_INT})")
                 appendLine()

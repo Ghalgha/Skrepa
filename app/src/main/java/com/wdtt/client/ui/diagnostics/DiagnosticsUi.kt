@@ -1,4 +1,4 @@
-package com.wdtt.client.ui
+package dev.skrp.client.ui
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
@@ -60,12 +60,12 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.wdtt.client.ConnectionDiagnostics
-import com.wdtt.client.DiagSeverity
-import com.wdtt.client.DiagStep
-import com.wdtt.client.DiagStepState
-import com.wdtt.client.DiagnosticsState
-import com.wdtt.client.AppColors
+import dev.skrp.client.ConnectionDiagnostics
+import dev.skrp.client.DiagSeverity
+import dev.skrp.client.DiagStep
+import dev.skrp.client.DiagStepState
+import dev.skrp.client.DiagnosticsState
+import dev.skrp.client.AppColors
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale

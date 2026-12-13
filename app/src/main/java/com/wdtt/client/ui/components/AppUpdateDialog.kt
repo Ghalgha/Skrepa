@@ -1,4 +1,4 @@
-package com.wdtt.client.ui
+package dev.skrp.client.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -33,9 +33,9 @@ import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import com.wdtt.client.DownloadState
-import com.wdtt.client.downloadUpdate
-import com.wdtt.client.installApk
+import dev.skrp.client.DownloadState
+import dev.skrp.client.downloadUpdate
+import dev.skrp.client.installApk
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -43,8 +43,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import com.wdtt.client.AppReleaseInfo
-import com.wdtt.client.RemoteVersionSource
+import dev.skrp.client.AppReleaseInfo
+import dev.skrp.client.RemoteVersionSource
 
 @Composable
 fun AppUpdateDialog(

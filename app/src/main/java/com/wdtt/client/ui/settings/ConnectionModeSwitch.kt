@@ -1,4 +1,4 @@
-package com.wdtt.client.ui
+package dev.skrp.client.ui
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring

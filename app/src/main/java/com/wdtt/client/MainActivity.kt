@@ -1,4 +1,4 @@
-package com.wdtt.client
+package dev.skrp.client
 
 import android.Manifest
 import android.annotation.SuppressLint
@@ -54,15 +54,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.platform.LocalContext
-import com.wdtt.client.ui.AppUpdateDialog
-import com.wdtt.client.ui.SupportNoticeDialog
-import com.wdtt.client.ui.VkAnonDisabledDialog
-import com.wdtt.client.ui.EndedCallsDialog
-import com.wdtt.client.ui.ProfilesTab
-import com.wdtt.client.ui.LogsTab
-import com.wdtt.client.ui.SettingsTab
-import com.wdtt.client.ui.ServersTab
-import com.wdtt.client.ui.ExceptionsTab
+import dev.skrp.client.ui.AppUpdateDialog
+import dev.skrp.client.ui.SupportNoticeDialog
+import dev.skrp.client.ui.VkAnonDisabledDialog
+import dev.skrp.client.ui.EndedCallsDialog
+import dev.skrp.client.ui.ProfilesTab
+import dev.skrp.client.ui.LogsTab
+import dev.skrp.client.ui.SettingsTab
+import dev.skrp.client.ui.ServersTab
+import dev.skrp.client.ui.ExceptionsTab
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.flow.first

@@ -1,4 +1,4 @@
-package com.wdtt.client.ui
+package dev.skrp.client.ui
 
 import android.content.Context
 import android.content.Intent
@@ -22,7 +22,7 @@ import androidx.compose.material.icons.filled.Key
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import com.wdtt.client.TunnelService
+import dev.skrp.client.TunnelService
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.Alignment
@@ -39,12 +39,12 @@ import com.jcraft.jsch.ChannelExec
 import com.jcraft.jsch.ChannelSftp
 import com.jcraft.jsch.JSch
 import com.jcraft.jsch.Session
-import com.wdtt.client.DeployManager
-import com.wdtt.client.ManagedServer
-import com.wdtt.client.ServersStore
-import com.wdtt.client.SettingsStore
-import com.wdtt.client.TunnelManager
-import com.wdtt.client.AppColors
+import dev.skrp.client.DeployManager
+import dev.skrp.client.ManagedServer
+import dev.skrp.client.ServersStore
+import dev.skrp.client.SettingsStore
+import dev.skrp.client.TunnelManager
+import dev.skrp.client.AppColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch

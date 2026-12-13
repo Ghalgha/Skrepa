@@ -1,4 +1,4 @@
-package com.wdtt.client
+package dev.skrp.client
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext

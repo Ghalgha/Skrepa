@@ -1,4 +1,4 @@
-package com.wdtt.client
+package dev.skrp.client
 
 import org.junit.Assert.assertEquals
 import org.junit.Test

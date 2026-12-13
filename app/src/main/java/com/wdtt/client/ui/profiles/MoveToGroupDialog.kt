@@ -1,4 +1,4 @@
-package com.wdtt.client.ui
+package dev.skrp.client.ui
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -14,8 +14,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.shape.RoundedCornerShape
-import com.wdtt.client.ConnectionProfile
-import com.wdtt.client.ProfileGroup
+import dev.skrp.client.ConnectionProfile
+import dev.skrp.client.ProfileGroup
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
