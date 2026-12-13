@@ -777,6 +777,7 @@ ProfilesTab.kt получает текст из файла, буфера и QR-�
 ### Исходный репозиторий
 
 - app/src/main/AndroidManifest.xml
+- app/src/main/assets/deploy.sh (раздельные DTLS и Admin API listeners/порты)
 - app/src/main/java/com/wdtt/client/MainActivity.kt
 - app/src/main/java/com/wdtt/client/profiles/SubscriptionImport.kt
 - app/src/main/java/com/wdtt/client/profiles/ProfilesStore.kt (модель ConnectionProfile и поля импортируемого профиля)
@@ -784,12 +785,14 @@ ProfilesTab.kt получает текст из файла, буфера и QR-�
 - app/src/main/java/com/wdtt/client/ui/profiles/ProfilesTab.kt
 - app/src/main/java/com/wdtt/client/ui/profiles/ExportProfileSheet.kt
 - app/src/main/java/com/wdtt/client/ui/admin/AdminTab.kt
+- app/src/main/java/com/wdtt/client/servers/ServersStore.kt
 - server/bot_links.go
 - server/database_bot.go (вызовы генераторов, выдача ссылок и файлов конфигурации)
 
 ### Rust-перенос
 
 - app/src/main/AndroidManifest.xml
+- app/src/main/assets/deploy.sh (раздельные DTLS и Admin API listeners/порты)
 - app/src/main/java/dev/skrp/client/MainActivity.kt
 - app/src/main/java/dev/skrp/client/profiles/SubscriptionImport.kt
 - app/src/main/java/dev/skrp/client/profiles/ProfilesStore.kt (модель ConnectionProfile и поля импортируемого профиля)
@@ -797,6 +800,9 @@ ProfilesTab.kt получает текст из файла, буфера и QR-�
 - app/src/main/java/dev/skrp/client/ui/profiles/ProfilesTab.kt
 - app/src/main/java/dev/skrp/client/ui/profiles/ExportProfileSheet.kt
 - app/src/main/java/dev/skrp/client/ui/admin/AdminTab.kt
+- app/src/main/java/dev/skrp/client/servers/ServersStore.kt (сохранённый dtlsPort)
+- app/src/main/java/dev/skrp/client/servers/AdminApiClient.kt (Admin API использует отдельный порт)
+- server_main.rs (раздельные -listen и -admin-listen)
 - subscription_import.rs
 - bot_links.rs
 - server_bot.rs (вызовы генераторов, выдача ссылок и файлов конфигурации)
