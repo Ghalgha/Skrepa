@@ -55,7 +55,7 @@ wdtt://<server_ip>:<dtls_port>:<wg_port>:<local_port>:<password>:<vk_hash>
 - pass — profile.password;
 - dk — добавляется только при непустом profile.diagKey.
 
-Значения параметров кодируются через Java URLEncoder.encode(..., "UTF-8"). Результат используется как текст ссылки и как содержимое QR-кода.
+Значения параметров кодируются через Java URLEncoder.encode(..., "UTF-8"). Результат используется как текст ссылки и как содержимое QR-кода. Вызывающий ProfilesTab передаёт `serverDtlsPort`: сохранённый `serverDtlsPort` при включённых пользовательских портах развёртывания либо 56000 при стандартных портах.
 
 Отдельно экспортируется JSON-файл со свойствами name, peer, vkHashes, workersPerHash, listenPort, password и необязательным diagKey.
 
@@ -583,6 +583,7 @@ Manifest содержит широкие фильтры для `content://` и �
 | 23 | JSON-подписка с одним пригодным профилем из файла/буфера/QR/ACTION_VIEW попадает в сценарий одиночного профиля | Подтверждено | метаданные подписки не переносятся в UI-состояние scannedProfile |
 | 24 | Android Base64.DEFAULT пропускает неалфавитные символы, Rust STANDARD/ STANDARD_NO_PAD их отклоняет | Подтверждено | некоторые Base64-строки принимаются Kotlin-импортом, но отклоняются Rust parse_payload() |
 | 25 | Android AdminTab формирует peer как host:port без IPv6-скобок; серверные Go/Rust генераторы используют host-port форматирование с IPv6-скобками | Подтверждено по генераторам | при IPv6 административная qwdtt-ссылка получает неоднозначный peer; legacy wdtt также несовместима с текущим split(":") |
+| 26 | Android AdminTab использует порт Admin API 56002 в качестве DTLS-порта в обеих ссылках | Подтверждено по AdminTab и deploy.sh исходника/переноса | обе ссылки направляют peer на Admin API вместо DTLS listener; ошибка унаследована из исходника. ExportProfileSheet, напротив, получает настроенный DTLS-порт из ServersStore |
 
 ---
 
