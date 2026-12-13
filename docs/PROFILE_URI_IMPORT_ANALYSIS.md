@@ -871,9 +871,11 @@ ProfilesTab.kt получает текст из файла, буфера и QR-�
 |---|---|---|---|
 | Основная qwdtt-ссылка | URI с query-параметрами | Android AdminTab, ExportProfileSheet, Go/Rust bot | QR, буфер, текст файла; HTTP(S)-подписка только через SubscriptionImport |
 | Legacy wdtt-ссылка | Позиционные поля через двоеточие | Android AdminTab, Go/Rust bot | QR, буфер, текст файла через fallback ProfilesTab |
-| JSON-файл .conf | Один JSON-объект профиля | Go/Rust bot | ACTION_VIEW / файловый выборщик → чтение содержимого → JSON parser |
-| JSON-экспорт профиля | Один JSON-объект профиля | Android ExportProfileSheet | файловый импорт → JSON parser |
-| JSON-подписка | Объект с profiles[]/servers[] либо массив | внешний сервер подписки | HTTP(S) fetch или текстовый импорт |
+| JSON-файл .conf | Один JSON-объект профиля с полями серверного генератора | Go/Rust bot | ACTION_VIEW / файловый выборщик → чтение содержимого → общий JSON parser |
+| JSON-экспорт одного профиля | Один JSON-объект профиля с необязательным diagKey | Android ExportProfileSheet | файловый импорт → общий JSON parser |
+| JSON-экспорт группы | Корневые subscriptionName и profiles[] | Android ProfilesTab | файловый импорт → SubscriptionImport; при одном профиле UI переходит в сценарий одиночного профиля |
+| ZIP-экспорт всех профилей | ZIP-контейнер с profiles.json (JSON-массив, элементы включают groupName) | Android ProfilesTab | отдельный ZIP importer, не общий JSON parser |
+| JSON-подписка | Объект с profiles[]/servers[] либо массив; может содержать метаданные | внешний HTTP(S)-ресурс | HTTP(S) fetch → SubscriptionImport.parsePayload(); также возможен текстовый импорт файла/буфера/QR |
 
 Важно: таблица описывает форматы и маршруты, а не гарантирует, что любой внешний файловый менеджер/приложение сможет передать URI через конкретный Android intent-filter. Фактическое разрешение Intent зависит также от MIME-типа и URI, предоставленного отправителем.
 
