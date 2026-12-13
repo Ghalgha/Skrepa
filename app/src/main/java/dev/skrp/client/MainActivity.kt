@@ -63,6 +63,7 @@ import dev.skrp.client.ui.LogsTab
 import dev.skrp.client.ui.SettingsTab
 import dev.skrp.client.ui.ServersTab
 import dev.skrp.client.ui.ExceptionsTab
+import dev.skrp.client.profiles.links.ProfileLinkRegistry
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.flow.first
@@ -137,12 +138,11 @@ class MainActivity : ComponentActivity() {
             Intent.ACTION_VIEW -> {
                 val uri = intent.data
                 if (uri != null) {
-                    if (
-                        uri.scheme.equals("skrepa", ignoreCase = true) ||
-                        uri.scheme.equals("qwdtt", ignoreCase = true) ||
-                        uri.scheme.equals("wdtt", ignoreCase = true)
-                    ) pendingProfileLink.value = uri.toString()
-                    else pendingFileUri.value = uri
+                    if (ProfileLinkRegistry.supportsScheme(uri.scheme.orEmpty())) {
+                        pendingProfileLink.value = uri.toString()
+                    } else {
+                        pendingFileUri.value = uri
+                    }
                 }
             }
         }

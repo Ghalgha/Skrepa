@@ -39,6 +39,10 @@ object ProfileLinkRegistry {
     }
 
     @Synchronized
+    fun supportsScheme(scheme: String): Boolean =
+        parserForScheme(scheme) != null
+
+    @Synchronized
     internal fun parserForScheme(scheme: String): ProfileLinkParser? {
         val normalized = scheme.lowercase(Locale.ROOT)
         return parsers.firstOrNull { parser ->
