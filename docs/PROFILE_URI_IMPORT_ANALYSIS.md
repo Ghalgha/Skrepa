@@ -540,7 +540,7 @@ Manifest содержит широкие фильтры для `content://` и �
 | Основной parser в SubscriptionImport | qwdtt | qwdtt | логика сохранена |
 | Порядок parseMultipleConfigs | SubscriptionImport → fallback ProfilesTab | тот же | сохранён |
 | Legacy имя профиля | WDTT + IP | Skrepa + IP | брендинговая замена |
-| Subscription User-Agent | исходный Kotlin: `qWDTT`; целевой Kotlin и Rust fetch: `Skrepa` | `Skrepa` | брендинговая замена; целевой Kotlin и Rust используют одинаковое значение |
+| Subscription User-Agent | исходный Kotlin: `qWDTT` | целевой Kotlin и Rust fetch: `Skrepa` | брендинговая замена; целевой Kotlin и Rust используют одинаковое значение |
 | Manifest file extension | .qwdtt | .skrepa | изменение ассоциации файла |
 | Deep-link schemes | отсутствуют | отсутствуют | внешнее открытие не добавлено |
 | Rust subscription parser | нет в исходном Kotlin-слое | subscription_import.rs | отдельная Rust-реализация |
