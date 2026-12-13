@@ -2,7 +2,7 @@ pub fn worker_error_hint(error: Option<&str>) -> &'static str {
     let Some(error) = error else { return ""; };
     let text = error.to_lowercase();
     if text.contains("wrap_auth_timeout") {
-        "сервер не ответил на WRAP/DTLS — проверьте пароль, IP/порт и что wdtt-server запущен"
+        "сервер не ответил на WRAP/DTLS — проверьте пароль, IP/порт и что серверный процесс запущен"
     } else if text.contains("context canceled") {
         "соединение прервано до handshake — часто сервер недоступен, UDP режет оператор или сменилась сеть"
     } else if text.contains("context deadline exceeded") {
@@ -10,7 +10,7 @@ pub fn worker_error_hint(error: Option<&str>) -> &'static str {
     } else if text.contains("deadline exceeded") || text.contains("timeout") || text.contains("i/o timeout") {
         "таймаут — сервер не отвечает, проверьте доступность VPS и пароль"
     } else if text.contains("connection refused") {
-        "сервер отклонил подключение — проверьте IP, порт DTLS и что wdtt-server запущен"
+        "сервер отклонил подключение — проверьте IP, порт DTLS и что серверный процесс запущен"
     } else if text.contains("connection reset") {
         "сервер сбросил соединение — возможен неверный пароль WRAP или перезапуск сервера"
     } else if text.contains("no route") || text.contains("network is unreachable") {
