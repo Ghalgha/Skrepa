@@ -213,7 +213,7 @@ JSON-генератор формирует аналогичный объект �
 - Кнопка `.conf` (`getfile_<password>`) отдельно вызывает `build_config_file()` и отправляет документ через Telegram `sendDocument`. Имя файла в целевом Rust-боте — `skrepa_<password>.conf`.
 - При создании нового индивидуального пароля введённые `temp_ports` сохраняются в `PasswordEntry.ports`. Для основной qwdtt-ссылки и .conf используются глобальные диагностические настройки сервера; для legacy-ссылки используется сохранённый `entry.ports`.
 - При создании главной ссылки `temp_ports` задаются выбором стандартного набора либо пользовательским вводом. Эти порты используются только для legacy-ссылки. Основная qwdtt-ссылка и главный .conf формируются по глобальным настройкам listener'ов, не из `temp_ports`.
-- Целевой бот использует текстовую метку Skrepa и имена файлов `skrepa_main_<server-ip>.conf` / `skrepa_<password>.conf`, но URI-форматы в генераторах остаются `qwdtt://config?... ` и `wdtt://...`. Это подтверждает разделение брендинга и совместимых URI scheme.
+- Целевой бот использует текстовую метку Skrepa и имена файлов `skrepa_main_<server-ip>.conf` / `skrepa_<password>.conf`, но URI-форматы в генераторах остаются `qwdtt://config?...` и `wdtt://...`. Это подтверждает разделение брендинга и совместимых URI scheme.
 - Целевой `get_public_ip()` повторяет общий алгоритм исходного Go-кода: кэширует непустой результат, запрашивает `https://api.ipify.org` с timeout 5 секунд и при ошибке создания клиента, запроса или чтения ответа возвращает `YOUR_SERVER_IP`. Успешное тело декодируется с заменой некорректного UTF-8 и обрезается по краям.
 
 #### 2.5.6. Как Admin API-клиент влияет на индивидуальные порты
@@ -929,7 +929,7 @@ ProfilesTab.kt получает текст из файла, буфера и QR-�
 ### Исходный репозиторий
 
 - app/src/main/AndroidManifest.xml
-- app/src/main/assets/deploy.sh (раздельные DTLS и Admin API listeners/порты)
+- app/src/main/assets/deploy.sh (DTLS UDP и Profile HTTP API TCP на числовом DTLS-порту; отдельный Admin API listener)
 - app/src/main/java/com/wdtt/client/MainActivity.kt
 - app/src/main/java/com/wdtt/client/profiles/SubscriptionImport.kt
 - app/src/main/java/com/wdtt/client/profiles/ProfilesStore.kt (модель ConnectionProfile и поля импортируемого профиля)
@@ -938,6 +938,8 @@ ProfilesTab.kt получает текст из файла, буфера и QR-�
 - app/src/main/java/com/wdtt/client/ui/profiles/ExportProfileSheet.kt
 - app/src/main/java/com/wdtt/client/ui/admin/AdminTab.kt
 - app/src/main/java/com/wdtt/client/servers/ServersStore.kt
+- server/main.go (запуск DTLS UDP listener и отдельного Profile HTTP API TCP listener на том же адресе/порту)
+- server/profile_api.go (HTTP-маршруты профиля)
 - server/bot_links.go
 - server/database_bot.go (вызовы генераторов, выдача ссылок и файлов конфигурации)
 
@@ -954,7 +956,8 @@ ProfilesTab.kt получает текст из файла, буфера и QR-�
 - app/src/main/java/dev/skrp/client/ui/admin/AdminTab.kt
 - app/src/main/java/dev/skrp/client/servers/ServersStore.kt (сохранённый dtlsPort)
 - app/src/main/java/dev/skrp/client/servers/AdminApiClient.kt (Admin API использует отдельный порт)
-- server_main.rs (раздельные -listen и -admin-listen)
+- server_main.rs (DTLS UDP и Profile HTTP API TCP на адресе -listen; отдельный HTTPS Admin API на -admin-listen)
+- profile_http.rs (HTTP-маршруты профиля)
 - subscription_import.rs
 - bot_links.rs
 - server_bot.rs (вызовы генераторов, выдача ссылок и файлов конфигурации)
@@ -974,6 +977,7 @@ ProfilesTab.kt получает текст из файла, буфера и QR-�
 - генерируемые raw/direct не переносятся в профиль;
 - legacy WDTT неустойчив к IPv6 и двоеточиям в пароле; Android AdminTab также не обрамляет IPv6 в генерируемом peer, в отличие от серверных генераторов;
 - обе ссылки Android AdminTab используют порт административного API 56002 вместо настроенного DTLS-порта; это унаследованная ошибка исходного приложения, присутствующая и в переносе;
+- серверный Profile HTTP API использует TCP на том же числовом адресе/порту, что и DTLS UDP listener; это отдельный endpoint от HTTPS Admin API на TCP 56002;
 - внешнее открытие URI по нажатию не реализовано; `wdtt://` также не поддерживается в теле HTTP(S)-подписки, хотя принимается через QR/буфер/файл.
 - отдельный `file://` pathPattern для `.qwdtt` заменён на `.skrepa`; MIME-фильтр `application/octet-stream` и общие `content://` фильтры остались, поэтому потеряна конкретная ассоциация по расширению, но нельзя утверждать, что старые файлы вообще невозможно открыть.
 
