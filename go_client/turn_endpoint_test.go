@@ -191,7 +191,7 @@ func TestTURNOverTCPRelaysData(t *testing.T) {
 	}
 	defer relay.Close()
 
-	msg := []byte("qwdtt over turn tcp")
+	msg := []byte("skrepa over turn tcp")
 	if _, err := relay.WriteTo(msg, echo.LocalAddr()); err != nil {
 		t.Fatal(err)
 	}
