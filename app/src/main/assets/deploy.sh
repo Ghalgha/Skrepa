@@ -343,7 +343,7 @@ fw_add_established() {
     return 0
 }
 
-fw_cleanup_wdtt_rules() {
+cleanup_firewall_rules() {
     local iface="$1"
     if command -v iptables >/dev/null 2>&1; then
         for i in {1..5}; do
@@ -382,7 +382,7 @@ cleanup_config_dir_keep_access_db() {
 # ══════════════════════════════════════════════════════════════════════════════
 
 # ─── Очистка старой установки Skrepa ─────────────────────────────────────────
-wdtt_cleanup() {
+cleanup_server_installation() {
     prog 0.05 "Очистка..."
     echo "🧹 Очистка старой установки Skrepa..."
 
@@ -397,7 +397,7 @@ wdtt_cleanup() {
     ip link show "$WDTT_IFACE" >/dev/null 2>&1 && ip link del "$WDTT_IFACE" 2>/dev/null || true
 
     # Удаляем старые правила NAT для подсети Skrepa
-    fw_cleanup_wdtt_rules "$(detect_wan_interface)"
+    cleanup_firewall_rules "$(detect_wan_interface)"
 
     rm -f /usr/local/bin/wdtt-server 2>/dev/null || true
     cleanup_config_dir_keep_access_db
@@ -469,7 +469,7 @@ setup_nat_and_firewall() {
 }
 
 # ─── Установка бинарника wdtt-server ──────────────────────────────────────────
-setup_wdtt_binary() {
+install_server_binary() {
     prog 0.60 "Бинарник..."
     echo "📦 Установка wdtt-server..."
 
@@ -518,7 +518,7 @@ setup_server_secrets() {
 }
 
 # ─── Systemd-сервис Skrepa ─────────────────────────────────────────────────────
-setup_wdtt_service() {
+setup_server_service() {
     prog 0.75 "Сервис..."
     echo "🔧 Создание systemd-сервиса Skrepa..."
 
@@ -573,7 +573,7 @@ WDTTSVC
 }
 
 # ─── Запуск Skrepa ───────────────────────────────────────────────────────────
-start_wdtt() {
+start_server_service() {
     prog 0.90 "Запуск..."
     echo "🚀 Запуск Skrepa VPN Server..."
 
@@ -625,7 +625,7 @@ do_uninstall() {
     ip link show "$WDTT_IFACE" >/dev/null 2>&1 && ip link del "$WDTT_IFACE" 2>/dev/null || true
     pkill -x wdtt-server 2>/dev/null || true
 
-    fw_cleanup_wdtt_rules "$(detect_wan_interface)"
+    cleanup_firewall_rules "$(detect_wan_interface)"
 
     rm -f /usr/local/bin/wdtt-server
     cleanup_config_dir_keep_access_db
@@ -688,14 +688,14 @@ main() {
         status|--status|-s)       do_status ;;
         uninstall|--uninstall|-u) do_uninstall ;;
         install|--install|-i|*)
-            wdtt_cleanup
+            cleanup_server_installation
             setup_sysctl
             setup_nat_and_firewall
-            setup_wdtt_binary
+            install_server_binary
             setup_admin_tls
             setup_server_secrets
-            setup_wdtt_service
-            start_wdtt
+            setup_server_service
+            start_server_service
             ;;
     esac
 }
