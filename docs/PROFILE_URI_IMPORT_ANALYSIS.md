@@ -653,7 +653,7 @@ ProfilesTab.kt получает текст из файла, буфера и QR-�
 | qwdtt://config с dtls_port/server_port | первый parser принимает ссылку, дополнительные параметры не применяются |
 | qwdtt://config с raw/direct | параметры игнорируются парсерами профиля |
 | qwdtt://config с пробелом в name/password (знак + после кодирования) | Android возвращает пробел; Rust subscription_import возвращает буквальный + |
-| qwdtt://config без значения peer | URI-парсеры принимают профиль с пустым peer; JSON-массив профилей подписки отклоняет пустой peer, но одиночный JSON fallback принимает |
+| qwdtt://config с `peer=` | URI-парсеры принимают профиль с пустым peer; JSON-массив профилей подписки отклоняет пустой peer, но одиночный JSON fallback принимает |
 | qwdtt:config | нормализация и SubscriptionImport URI |
 | wdtt:// с шестью сегментами | fallback ProfilesTab |
 | wdtt:// с двоеточием в хеше | хвост хеша соединяется обратно |
