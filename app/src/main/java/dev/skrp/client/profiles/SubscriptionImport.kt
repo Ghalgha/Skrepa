@@ -40,7 +40,7 @@ object SubscriptionImport {
             }
             val body = conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
             conn.disconnect()
-            val parsed = parsePayload(body)
+            val parsed = ProfileImportCoordinator.parseHttpSubscriptionBody(body)
                 ?: return@withContext Result.failure(IllegalArgumentException("Неверный формат подписки"))
             if (parsed.profiles.isEmpty()) {
                 return@withContext Result.failure(IllegalArgumentException("В подписке нет профилей"))
@@ -51,7 +51,7 @@ object SubscriptionImport {
         }
     }
 
-    fun parsePayload(rawText: String): ParsedRemoteSubscription? {
+    internal fun parseSubscriptionDocument(rawText: String): ParsedRemoteSubscription? {
         val trimmed = rawText.trim()
         if (trimmed.isEmpty()) return null
 
@@ -62,11 +62,6 @@ object SubscriptionImport {
                 jsonStr = String(decoded, Charsets.UTF_8).trim()
             } catch (_: Exception) {
             }
-        }
-
-        if (jsonStr.startsWith("qwdtt://config") || jsonStr.startsWith("qwdtt:config")) {
-            val single = parseConfigUri(jsonStr) ?: return null
-            return ParsedRemoteSubscription(profiles = listOf(single), subscriptionName = single.name)
         }
 
         var description = ""
@@ -165,28 +160,4 @@ object SubscriptionImport {
         )
     }
 
-    private fun parseConfigUri(trimmed: String): ConnectionProfile? {
-        return try {
-            val uri = android.net.Uri.parse(trimmed.replace("qwdtt:config", "qwdtt://config"))
-            val name = uri.getQueryParameter("name") ?: "QR Профиль"
-            val peer = uri.getQueryParameter("peer") ?: return null
-            val hashes = uri.getQueryParameter("hashes") ?: ""
-            val workers = uri.getQueryParameter("workers")?.toIntOrNull() ?: 9
-            val port = uri.getQueryParameter("port")?.toIntOrNull() ?: 9000
-            val pass = uri.getQueryParameter("pass") ?: uri.getQueryParameter("password") ?: ""
-            ConnectionProfile(
-                id = UUID.randomUUID().toString(),
-                name = name,
-                peer = peer,
-                vkHashes = hashes,
-                workersPerHash = workers,
-                listenPort = port,
-                password = pass,
-                useGlobalHashes = hashes.isBlank(),
-                diagKey = uri.getQueryParameter("dk").orEmpty().trim()
-            )
-        } catch (_: Exception) {
-            null
-        }
-    }
 }
