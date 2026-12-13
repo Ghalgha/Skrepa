@@ -22,9 +22,9 @@ readonly DIRECT_PORT="${WDTT_DIRECT_PORT:-}"
 readonly RAW_PORT="${WDTT_RAW_PORT:-}"
 readonly ADMIN_ID="${WDTT_ADMIN_ID:-}"
 readonly DNS_SERVERS="${WDTT_DNS_SERVERS:-1.1.1.1,1.0.0.1}"
-readonly WDTT_IFACE="wdtt0"
-readonly WDTT_CONFIG_DIR="/etc/wdtt"
-readonly WDTT_ACCESS_DB="passwords.json"
+readonly TUNNEL_IFACE="wdtt0"
+readonly SERVER_CONFIG_DIR="/etc/wdtt"
+readonly ACCESS_DB_FILE="passwords.json"
 readonly IPT_COMMENT="WDTT_MANAGED"
 readonly IPT_MIRROR_COMMENT="WDTT_MIRRORED"
 
@@ -289,15 +289,15 @@ fw_add_input_udp_range() {
 fw_add_forward() {
     case "$FW_BACKEND" in
         iptables)
-            iptables -C FORWARD -i "$WDTT_IFACE" -m comment --comment "$IPT_COMMENT" -j ACCEPT 2>/dev/null || \
-                iptables -I FORWARD -i "$WDTT_IFACE" -m comment --comment "$IPT_COMMENT" -j ACCEPT 2>/dev/null || true
-            iptables -C FORWARD -o "$WDTT_IFACE" -m comment --comment "$IPT_COMMENT" -j ACCEPT 2>/dev/null || \
-                iptables -I FORWARD -o "$WDTT_IFACE" -m comment --comment "$IPT_COMMENT" -j ACCEPT 2>/dev/null || true
+            iptables -C FORWARD -i "$TUNNEL_IFACE" -m comment --comment "$IPT_COMMENT" -j ACCEPT 2>/dev/null || \
+                iptables -I FORWARD -i "$TUNNEL_IFACE" -m comment --comment "$IPT_COMMENT" -j ACCEPT 2>/dev/null || true
+            iptables -C FORWARD -o "$TUNNEL_IFACE" -m comment --comment "$IPT_COMMENT" -j ACCEPT 2>/dev/null || \
+                iptables -I FORWARD -o "$TUNNEL_IFACE" -m comment --comment "$IPT_COMMENT" -j ACCEPT 2>/dev/null || true
             ;;
         nft)
             ensure_nft_wdtt
-            nft add rule inet wdtt forward iifname "$WDTT_IFACE" accept 2>/dev/null || true
-            nft add rule inet wdtt forward oifname "$WDTT_IFACE" accept 2>/dev/null || true
+            nft add rule inet wdtt forward iifname "$TUNNEL_IFACE" accept 2>/dev/null || true
+            nft add rule inet wdtt forward oifname "$TUNNEL_IFACE" accept 2>/dev/null || true
             ;;
         none) ;;
     esac
@@ -360,8 +360,8 @@ cleanup_firewall_rules() {
             iptables -D INPUT ! -i lo -p udp --dport ${WG_PORT} -m comment --comment WDTT_WG_INTERNAL -j DROP 2>/dev/null || true
             iptables -D INPUT -p tcp --dport ${SSH_PORT} -m comment --comment "$IPT_COMMENT" -j ACCEPT 2>/dev/null || true
             iptables -D INPUT -p tcp --dport 22 -m comment --comment "$IPT_COMMENT" -j ACCEPT 2>/dev/null || true
-            iptables -D FORWARD -i "$WDTT_IFACE" -m comment --comment "$IPT_COMMENT" -j ACCEPT 2>/dev/null || true
-            iptables -D FORWARD -o "$WDTT_IFACE" -m comment --comment "$IPT_COMMENT" -j ACCEPT 2>/dev/null || true
+            iptables -D FORWARD -i "$TUNNEL_IFACE" -m comment --comment "$IPT_COMMENT" -j ACCEPT 2>/dev/null || true
+            iptables -D FORWARD -o "$TUNNEL_IFACE" -m comment --comment "$IPT_COMMENT" -j ACCEPT 2>/dev/null || true
         done
     fi
     if command -v nft >/dev/null 2>&1; then
@@ -372,9 +372,9 @@ cleanup_firewall_rules() {
 }
 
 cleanup_config_dir_keep_access_db() {
-    [ -d "$WDTT_CONFIG_DIR" ] || return 0
-    find "$WDTT_CONFIG_DIR" -mindepth 1 -maxdepth 1 ! -name "$WDTT_ACCESS_DB" -exec rm -rf {} + 2>/dev/null || true
-    [ -f "$WDTT_CONFIG_DIR/$WDTT_ACCESS_DB" ] && chmod 600 "$WDTT_CONFIG_DIR/$WDTT_ACCESS_DB" 2>/dev/null || true
+    [ -d "$SERVER_CONFIG_DIR" ] || return 0
+    find "$SERVER_CONFIG_DIR" -mindepth 1 -maxdepth 1 ! -name "$ACCESS_DB_FILE" -exec rm -rf {} + 2>/dev/null || true
+    [ -f "$SERVER_CONFIG_DIR/$ACCESS_DB_FILE" ] && chmod 600 "$SERVER_CONFIG_DIR/$ACCESS_DB_FILE" 2>/dev/null || true
 }
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -394,7 +394,7 @@ cleanup_server_installation() {
     pkill -x wdtt-server 2>/dev/null || killall wdtt-server 2>/dev/null || true
 
     # Удаляем только собственный интерфейс Skrepa.
-    ip link show "$WDTT_IFACE" >/dev/null 2>&1 && ip link del "$WDTT_IFACE" 2>/dev/null || true
+    ip link show "$TUNNEL_IFACE" >/dev/null 2>&1 && ip link del "$TUNNEL_IFACE" 2>/dev/null || true
 
     # Удаляем старые правила NAT для подсети Skrepa
     cleanup_firewall_rules "$(detect_wan_interface)"
@@ -484,35 +484,35 @@ install_server_binary() {
         echo "  Загрузите бинарник вручную в /usr/local/bin/wdtt-server"
     fi
 
-    mkdir -p "$WDTT_CONFIG_DIR"
+    mkdir -p "$SERVER_CONFIG_DIR"
 }
 
 setup_admin_tls() {
     [ -s /tmp/wdtt-admin.token ] || die "Токен защищённой админ-панели не загружен"
-    cp /tmp/wdtt-admin.token "$WDTT_CONFIG_DIR/admin.token"
-    chmod 0600 "$WDTT_CONFIG_DIR/admin.token"
+    cp /tmp/wdtt-admin.token "$SERVER_CONFIG_DIR/admin.token"
+    chmod 0600 "$SERVER_CONFIG_DIR/admin.token"
     rm -f /tmp/wdtt-admin.token
-    if [ ! -s "$WDTT_CONFIG_DIR/admin.crt" ] || [ ! -s "$WDTT_CONFIG_DIR/admin.key" ]; then
+    if [ ! -s "$SERVER_CONFIG_DIR/admin.crt" ] || [ ! -s "$SERVER_CONFIG_DIR/admin.key" ]; then
         openssl req -x509 -newkey rsa:2048 -sha256 -nodes -days 3650 \
-            -keyout "$WDTT_CONFIG_DIR/admin.key" \
-            -out "$WDTT_CONFIG_DIR/admin.crt" \
+            -keyout "$SERVER_CONFIG_DIR/admin.key" \
+            -out "$SERVER_CONFIG_DIR/admin.crt" \
             -subj "/CN=qwdtt-admin" >/dev/null 2>&1 || die "Не удалось создать TLS-сертификат"
     fi
-    chmod 0600 "$WDTT_CONFIG_DIR/admin.key" "$WDTT_CONFIG_DIR/admin.crt"
+    chmod 0600 "$SERVER_CONFIG_DIR/admin.key" "$SERVER_CONFIG_DIR/admin.crt"
     local pin
-    pin=$(openssl x509 -in "$WDTT_CONFIG_DIR/admin.crt" -outform DER | openssl dgst -sha256 -binary | openssl base64 -A)
+    pin=$(openssl x509 -in "$SERVER_CONFIG_DIR/admin.crt" -outform DER | openssl dgst -sha256 -binary | openssl base64 -A)
     [ -n "$pin" ] || die "Не удалось получить отпечаток TLS-сертификата"
     echo "WDTT_ADMIN_PIN|sha256/$pin"
 }
 
 setup_server_secrets() {
     [ -s /tmp/wdtt-main.password ] || die "Пароль владельца не загружен"
-    install -m 0600 /tmp/wdtt-main.password "$WDTT_CONFIG_DIR/main.password"
+    install -m 0600 /tmp/wdtt-main.password "$SERVER_CONFIG_DIR/main.password"
     rm -f /tmp/wdtt-main.password
     if [ -s /tmp/wdtt-bot.token ]; then
-        install -m 0600 /tmp/wdtt-bot.token "$WDTT_CONFIG_DIR/bot.token"
+        install -m 0600 /tmp/wdtt-bot.token "$SERVER_CONFIG_DIR/bot.token"
     else
-        rm -f "$WDTT_CONFIG_DIR/bot.token"
+        rm -f "$SERVER_CONFIG_DIR/bot.token"
     fi
     rm -f /tmp/wdtt-bot.token
 }
@@ -537,8 +537,8 @@ setup_server_service() {
     fi
 
     local bot_exec_arg=""
-    if [ -s "$WDTT_CONFIG_DIR/bot.token" ]; then
-        bot_exec_arg="-bot-token-file ${WDTT_CONFIG_DIR}/bot.token"
+    if [ -s "$SERVER_CONFIG_DIR/bot.token" ]; then
+        bot_exec_arg="-bot-token-file ${SERVER_CONFIG_DIR}/bot.token"
     fi
 
     local admin_exec_arg=""
@@ -554,9 +554,9 @@ Wants=network-online.target
 
 [Service]
 Type=simple
-ExecStartPre=-/usr/bin/env bash -c "ip link show ${WDTT_IFACE} >/dev/null 2>&1 && ip link del ${WDTT_IFACE} 2>/dev/null || true"
+ExecStartPre=-/usr/bin/env bash -c "ip link show ${TUNNEL_IFACE} >/dev/null 2>&1 && ip link del ${TUNNEL_IFACE} 2>/dev/null || true"
 ExecStartPre=-/usr/bin/env bash -c "if command -v iptables >/dev/null 2>&1; then iptables -C INPUT -p udp --dport ${DTLS_PORT} -m comment --comment ${IPT_COMMENT} -j ACCEPT 2>/dev/null || iptables -I INPUT -p udp --dport ${DTLS_PORT} -m comment --comment ${IPT_COMMENT} -j ACCEPT; iptables -C INPUT -p tcp --dport ${DTLS_PORT} -m comment --comment ${IPT_COMMENT} -j ACCEPT 2>/dev/null || iptables -I INPUT -p tcp --dport ${DTLS_PORT} -m comment --comment ${IPT_COMMENT} -j ACCEPT; iptables -C INPUT -i lo -p udp --dport ${WG_PORT} -m comment --comment WDTT_WG_INTERNAL -j ACCEPT 2>/dev/null || iptables -I INPUT -i lo -p udp --dport ${WG_PORT} -m comment --comment WDTT_WG_INTERNAL -j ACCEPT; iptables -C INPUT ! -i lo -p udp --dport ${WG_PORT} -m comment --comment WDTT_WG_INTERNAL -j DROP 2>/dev/null || iptables -I INPUT ! -i lo -p udp --dport ${WG_PORT} -m comment --comment WDTT_WG_INTERNAL -j DROP; iptables -C INPUT -p tcp --dport ${ADMIN_PORT} -m comment --comment ${IPT_COMMENT} -j ACCEPT 2>/dev/null || iptables -I INPUT -p tcp --dport ${ADMIN_PORT} -m comment --comment ${IPT_COMMENT} -j ACCEPT; iptables -C INPUT -p tcp --dport ${SSH_PORT} -m comment --comment ${IPT_COMMENT} -j ACCEPT 2>/dev/null || iptables -I INPUT -p tcp --dport ${SSH_PORT} -m comment --comment ${IPT_COMMENT} -j ACCEPT; ${direct_fw_rule}${raw_fw_rule}fi"
-ExecStart=/usr/local/bin/wdtt-server -listen 0.0.0.0:${DTLS_PORT} -wg-port ${WG_PORT} -config-dir ${WDTT_CONFIG_DIR} -password-file ${WDTT_CONFIG_DIR}/main.password ${admin_exec_arg} ${bot_exec_arg} -dns ${DNS_SERVERS} -admin-listen 0.0.0.0:${ADMIN_PORT} -admin-token-file ${WDTT_CONFIG_DIR}/admin.token -admin-cert ${WDTT_CONFIG_DIR}/admin.crt -admin-key ${WDTT_CONFIG_DIR}/admin.key ${direct_exec_arg} ${raw_exec_arg}
+ExecStart=/usr/local/bin/wdtt-server -listen 0.0.0.0:${DTLS_PORT} -wg-port ${WG_PORT} -config-dir ${SERVER_CONFIG_DIR} -password-file ${SERVER_CONFIG_DIR}/main.password ${admin_exec_arg} ${bot_exec_arg} -dns ${DNS_SERVERS} -admin-listen 0.0.0.0:${ADMIN_PORT} -admin-token-file ${SERVER_CONFIG_DIR}/admin.token -admin-cert ${SERVER_CONFIG_DIR}/admin.crt -admin-key ${SERVER_CONFIG_DIR}/admin.key ${direct_exec_arg} ${raw_exec_arg}
 Restart=always
 RestartSec=5
 LimitNOFILE=65535
@@ -622,7 +622,7 @@ do_uninstall() {
     rm -f /etc/systemd/system/wdtt.service
     systemctl daemon-reload
 
-    ip link show "$WDTT_IFACE" >/dev/null 2>&1 && ip link del "$WDTT_IFACE" 2>/dev/null || true
+    ip link show "$TUNNEL_IFACE" >/dev/null 2>&1 && ip link del "$TUNNEL_IFACE" 2>/dev/null || true
     pkill -x wdtt-server 2>/dev/null || true
 
     cleanup_firewall_rules "$(detect_wan_interface)"
@@ -632,7 +632,7 @@ do_uninstall() {
     rm -f /etc/sysctl.d/99-wdtt.conf
     sysctl --system >/dev/null 2>&1 || true
 
-    log_info "Skrepa удалена. База доступа сохранена: ${WDTT_CONFIG_DIR}/${WDTT_ACCESS_DB}"
+    log_info "Skrepa удалена. База доступа сохранена: ${SERVER_CONFIG_DIR}/${ACCESS_DB_FILE}"
 }
 
 # ─── Команда: status ─────────────────────────────────────────────────────────
@@ -649,10 +649,10 @@ do_status() {
     else
         log_warn "Бинарник: НЕ найден"
     fi
-    if ip link show "$WDTT_IFACE" &>/dev/null; then
-        log_info "Интерфейс Skrepa ($WDTT_IFACE): активен"
+    if ip link show "$TUNNEL_IFACE" &>/dev/null; then
+        log_info "Интерфейс Skrepa ($TUNNEL_IFACE): активен"
     else
-        log_warn "Интерфейс Skrepa ($WDTT_IFACE): не активен"
+        log_warn "Интерфейс Skrepa ($TUNNEL_IFACE): не активен"
     fi
 }
 
