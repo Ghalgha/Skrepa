@@ -31,8 +31,8 @@ import com.google.zxing.qrcode.QRCodeWriter
 import dev.skrp.client.ConnectionProfile
 import dev.skrp.client.PeerAddress
 import dev.skrp.client.profiles.links.SkrepaLink
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -58,6 +58,8 @@ fun ExportProfileSheet(
             qrBitmap = withContext(Dispatchers.Default) {
                 generateQrCode(link, 600)
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (_: Exception) {
             qrError = true
         }
