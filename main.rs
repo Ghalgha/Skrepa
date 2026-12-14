@@ -1,4 +1,4 @@
-use rdtt::{
+use skrepa::{
     client_main,
     creds_teams_store,
     dispatcher::{Dispatcher, PacketConn},
@@ -125,7 +125,7 @@ fn resolve_peer(cancellation: &CancellationToken, value: &str) -> Result<SocketA
         .map_err(|error| format!("peer address: {error}"))?;
     let port = port.parse::<u16>()
         .map_err(|error| format!("peer port: {error}"))?;
-    rdtt::dns_chain::resolve_host_port(cancellation, &host, port)
+    skrepa::dns_chain::resolve_host_port(cancellation, &host, port)
         .map_err(|error| error.to_string())?
         .into_iter().next()
         .ok_or_else(|| format!("peer address did not resolve: {value}"))
@@ -225,24 +225,24 @@ async fn run() -> Result<(), String> {
     }
     let socks_addr = args.get("socks", "127.0.0.1:1080");
 
-    let network_dns = rdtt::dns_chain::parse_dns_fallback(&args.get("dns-fallback", ""));
-    let _dns_chain = rdtt::dns_chain::setup_global_resolver(&args.get("go-dns", "yandex"), &network_dns);
+    let network_dns = skrepa::dns_chain::parse_dns_fallback(&args.get("dns-fallback", ""));
+    let _dns_chain = skrepa::dns_chain::setup_global_resolver(&args.get("go-dns", "yandex"), &network_dns);
 
-    let auth_mode = rdtt::vk_account::set_vk_auth_mode(&args.get("vk-auth", "anonymous"));
-    let anon_path = rdtt::vk_account::set_vk_anon_path(&args.get("vk-anon-path", "vkcalls"));
-    let captcha_mode = rdtt::captcha_mode::set_captcha_mode(&args.get("captcha-mode", "auto"));
+    let auth_mode = skrepa::vk_account::set_vk_auth_mode(&args.get("vk-auth", "anonymous"));
+    let anon_path = skrepa::vk_account::set_vk_anon_path(&args.get("vk-anon-path", "vkcalls"));
+    let captcha_mode = skrepa::captcha_mode::set_captcha_mode(&args.get("captcha-mode", "auto"));
     let creds_file = args.get("vk-creds-file", "");
     if !creds_file.is_empty() {
-        rdtt::vk_account::load_vk_creds_file(&creds_file)?;
+        skrepa::vk_account::load_vk_creds_file(&creds_file)?;
     }
     let teams_cache = args.get("teams-cache", "");
-    if auth_mode == rdtt::vk_account::VK_AUTH_MODE_TEAMS {
+    if auth_mode == skrepa::vk_account::VK_AUTH_MODE_TEAMS {
         creds_teams_store::set_teams_cache_file(&teams_cache);
     }
 
     let mut hashes = client_main::parse_hashes(&args.get("vk", ""));
-    if auth_mode == rdtt::vk_account::VK_AUTH_MODE_TEAMS {
-        hashes = vec![rdtt::creds_teams::TEAMS_LINK_PLACEHOLDER.to_owned()];
+    if auth_mode == skrepa::vk_account::VK_AUTH_MODE_TEAMS {
+        hashes = vec![skrepa::creds_teams::TEAMS_LINK_PLACEHOLDER.to_owned()];
     }
 
     if args.boolean("check-hashes", false)? {
@@ -275,11 +275,11 @@ async fn run() -> Result<(), String> {
     if password.is_empty() {
         return Err("[КЛИЕНТ] Нужен -password: WRAP key выводится из пароля подключения".to_owned());
     }
-    let wrap_key = rdtt::wrap::derive_wrap_key(&password)?;
+    let wrap_key = skrepa::wrap::derive_wrap_key(&password)?;
 
     let turn_transport_arg = args.get("turn-transport", "");
     let transport = if turn_transport_arg.trim().is_empty() && args.boolean("turn-tcp", false)? {
-        rdtt::turn_endpoint::TURN_TRANSPORT_TCP
+        skrepa::turn_endpoint::TURN_TRANSPORT_TCP
     } else {
         turn_endpoint::normalize_turn_transport(&turn_transport_arg)
     };
@@ -383,7 +383,7 @@ async fn run() -> Result<(), String> {
     eprintln!("[КЛИЕНТ] Device ID: {device_id}");
     eprintln!("[WRAP] RTP AEAD, ключ из пароля профиля");
 
-    let stats = Arc::new(rdtt::stats::Stats::new());
+    let stats = Arc::new(skrepa::stats::Stats::new());
     let (stats_shutdown_tx, stats_shutdown_rx) = std_mpsc::channel();
     let stats_thread = {
         let stats = Arc::clone(&stats);
@@ -448,7 +448,7 @@ async fn run() -> Result<(), String> {
                     if config_cancellation.is_cancelled() { return; }
                     attempt += 1;
                     let path = tun_fd_sock.clone();
-                    let result = tokio::task::spawn_blocking(move || rdtt::tun_fd::recv_tun_fd(&path)).await;
+                    let result = tokio::task::spawn_blocking(move || skrepa::tun_fd::recv_tun_fd(&path)).await;
                     match result {
                         Ok(Ok(file)) => {
                             config_dispatcher.attach_tun(Arc::new(file));
@@ -480,7 +480,7 @@ async fn run() -> Result<(), String> {
         }
 
         if socks_mode {
-            if let Err(error) = rdtt::socks_wg::run_socks5_server(
+            if let Err(error) = skrepa::socks_wg::run_socks5_server(
                 &String::from_utf8_lossy(&final_config),
                 &socks_addr,
                 socks_auth,
@@ -493,7 +493,7 @@ async fn run() -> Result<(), String> {
         }
     });
 
-    if auth_mode == rdtt::vk_account::VK_AUTH_MODE_TEAMS {
+    if auth_mode == skrepa::vk_account::VK_AUTH_MODE_TEAMS {
         creds_teams_store::enable_teams_use_tracking();
     }
 
