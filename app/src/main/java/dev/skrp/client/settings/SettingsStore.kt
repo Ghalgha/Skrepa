@@ -187,10 +187,6 @@ class SettingsStore(context: Context) {
         private val UPDATE_POSTPONE_UNTIL = longPreferencesKey("update_postpone_until")
         private val UPDATE_POSTPONE_VERSION = stringPreferencesKey("update_postpone_version")
         private val INCLUDE_BETA_UPDATES = booleanPreferencesKey("include_beta_updates")
-        private val SUPPORT_NOTICE_SHOWN_VERSION_CODE = intPreferencesKey("support_notice_shown_version_code")
-
-        /** versionCode, при первом запуске которого показывается экран поддержки (донат + канал). */
-        const val SUPPORT_NOTICE_VERSION_CODE = 28
 
         // ═══ Поведение ═══
         private val AUTO_SWITCH_TO_LOGS = booleanPreferencesKey("auto_switch_to_logs")
@@ -218,7 +214,6 @@ class SettingsStore(context: Context) {
         /** rawtun = сырые IP-пакеты напрямую в go_client через TUN-fd, вообще без WireGuard. */
         const val CONNECTION_MODE_RAWTUN = "rawtun"
 
-        private val HAS_SEEN_WELCOME_DIALOG = booleanPreferencesKey("has_seen_welcome_dialog")
         private val LAST_SEEN_VERSION_CODE = intPreferencesKey("last_seen_version_code")
 
         /** versionCode, при первом запуске после которого включается VKCalls у всех. */
@@ -501,17 +496,6 @@ class SettingsStore(context: Context) {
     val bypassRoutes: Flow<String> = dataStore.data.map { it[BYPASS_ROUTES] ?: "" }
 
     // ═══ Theme Mode ═══
-    val hasSeenWelcomeDialog: Flow<Boolean> = dataStore.data
-        .map { preferences ->
-            preferences[HAS_SEEN_WELCOME_DIALOG] ?: false
-        }
-
-    suspend fun saveHasSeenWelcomeDialog(hasSeen: Boolean) {
-        dataStore.edit { preferences ->
-            preferences[HAS_SEEN_WELCOME_DIALOG] = hasSeen
-        }
-    }
-
     val themeMode: Flow<String> = dataStore.data.map { it[THEME_MODE] ?: "system" }
     val isDynamicColor: Flow<Boolean> = dataStore.data.map { it[IS_DYNAMIC_COLOR] ?: false }
     val themePalette: Flow<String> = dataStore.data.map { it[THEME_PALETTE] ?: "indigo" }
@@ -526,7 +510,6 @@ class SettingsStore(context: Context) {
     val updatePostponeUntil: Flow<Long> = dataStore.data.map { it[UPDATE_POSTPONE_UNTIL] ?: 0L }
     val updatePostponeVersion: Flow<String> = dataStore.data.map { it[UPDATE_POSTPONE_VERSION] ?: "" }
     val includeBetaUpdates: Flow<Boolean> = dataStore.data.map { it[INCLUDE_BETA_UPDATES] ?: false }
-    val supportNoticeShownVersionCode: Flow<Int> = dataStore.data.map { it[SUPPORT_NOTICE_SHOWN_VERSION_CODE] ?: 0 }
 
     // ═══ Поведение ═══
     val autoSwitchToLogs: Flow<Boolean> = dataStore.data.map { it[AUTO_SWITCH_TO_LOGS] ?: true }
@@ -643,11 +626,6 @@ class SettingsStore(context: Context) {
         }
     }
 
-    suspend fun saveSupportNoticeShownVersionCode(versionCode: Int) {
-        dataStore.edit { prefs ->
-            prefs[SUPPORT_NOTICE_SHOWN_VERSION_CODE] = versionCode
-        }
-    }
 
     suspend fun saveUpdatePostpone(version: String, until: Long) {
         dataStore.edit { prefs ->
