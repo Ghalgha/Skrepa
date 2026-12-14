@@ -6,17 +6,18 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
-android {
-    val targetAbis = providers.gradleProperty("targetAbis")
-        .orNull
-        ?.split(',')
-        ?.map { it.trim() }
-        ?.filter { it.isNotEmpty() }
-        ?.ifEmpty { null }
-        ?: listOf("arm64-v8a", "armeabi-v7a", "x86_64")
+val targetAbis = providers.gradleProperty("targetAbis")
+    .orNull
+    ?.split(',')
+    ?.map { it.trim() }
+    ?.filter { it.isNotEmpty() }
+    ?.ifEmpty { null }
+    ?: listOf("arm64-v8a", "armeabi-v7a", "x86_64")
 
+android {
     namespace = "dev.skrp.client"   
     compileSdk = 35
+    ndkVersion = "28.2.13676358"
     
     defaultConfig {
         applicationId = "dev.skrp.client"
@@ -131,6 +132,15 @@ android {
     }
 }
 
+
+tasks.register<Exec>("buildClientNativeLibs") {
+    group = "build"
+    description = "Cross-compile the Rust client for Android and package it as libclient.so"
+    workingDir = rootDir
+    commandLine("bash", rootDir.resolve("scripts/build-rust-client.sh").absolutePath)
+    environment("TARGET_ABIS", targetAbis.joinToString(" "))
+}
+
 tasks.register<Exec>("buildServerAsset") {
     group = "build"
     description = "Build the Rust Linux server binary and copy it into app assets"
@@ -152,6 +162,7 @@ tasks.register<Exec>("buildServerAsset") {
 }
 
 tasks.named("preBuild").configure {
+    dependsOn("buildClientNativeLibs")
     dependsOn("buildServerAsset")
 }
 

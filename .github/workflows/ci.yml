@@ -64,7 +64,7 @@ jobs:
         uses: android-actions/setup-android@v4.0.2
 
       - name: Install Android SDK platform
-        run: sdkmanager "platform-tools" "platforms;android-35"
+        run: sdkmanager "platform-tools" "platforms;android-35" "ndk;28.2.13676358"
 
       - name: Cache Gradle dependencies and build outputs
         uses: gradle/actions/setup-gradle@v4
