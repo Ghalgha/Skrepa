@@ -43,8 +43,8 @@ fun ExportProfileSheet(
     onDismissRequest: () -> Unit
 ) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
     var qrBitmap by remember { mutableStateOf<Bitmap?>(null) }
+    var qrError by remember { mutableStateOf(false) }
 
     val link = remember(profile, serverDtlsPort) {
         val exportPeer = PeerAddress.ensurePort(profile.peer, serverDtlsPort)
@@ -52,11 +52,14 @@ fun ExportProfileSheet(
     }
 
     LaunchedEffect(link) {
-        scope.launch(Dispatchers.Default) {
-            val bmp = generateQrCode(link, 600)
-            withContext(Dispatchers.Main) {
-                qrBitmap = bmp
+        qrBitmap = null
+        qrError = false
+        try {
+            qrBitmap = withContext(Dispatchers.Default) {
+                generateQrCode(link, 600)
             }
+        } catch (_: Exception) {
+            qrError = true
         }
     }
 
@@ -124,6 +127,21 @@ fun ExportProfileSheet(
                         modifier = Modifier.fillMaxSize()
                     )
                 }
+            } else if (qrError) {
+                Box(
+                    modifier = Modifier
+                        .size(220.dp)
+                        .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(16.dp))
+                        .padding(24.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        "Не удалось создать QR-код. Скопируйте ссылку или сохраните профиль в файл.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center
+                    )
+                }
             } else {
                 Box(
                     modifier = Modifier
@@ -137,7 +155,8 @@ fun ExportProfileSheet(
 
             Spacer(modifier = Modifier.height(24.dp))
             Text(
-                "Отсканируйте код другим устройством в приложении Skrepa",
+                if (qrError) "Ссылку можно скопировать или сохранить профиль в файл"
+                else "Отсканируйте код другим устройством в приложении Skrepa",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center
@@ -181,23 +200,19 @@ fun ExportProfileSheet(
     }
 }
 
-internal fun generateQrCode(text: String, size: Int): Bitmap? {
-    return try {
-        val hints = mapOf(EncodeHintType.MARGIN to 1)
-        val bitMatrix = QRCodeWriter().encode(text, BarcodeFormat.QR_CODE, size, size, hints)
-        val width = bitMatrix.width
-        val height = bitMatrix.height
-        val pixels = IntArray(width * height)
-        for (y in 0 until height) {
-            val offset = y * width
-            for (x in 0 until width) {
-                pixels[offset + x] = if (bitMatrix.get(x, y)) android.graphics.Color.BLACK else android.graphics.Color.WHITE
-            }
+internal fun generateQrCode(text: String, size: Int): Bitmap {
+    val hints = mapOf(EncodeHintType.MARGIN to 1)
+    val bitMatrix = QRCodeWriter().encode(text, BarcodeFormat.QR_CODE, size, size, hints)
+    val width = bitMatrix.width
+    val height = bitMatrix.height
+    val pixels = IntArray(width * height)
+    for (y in 0 until height) {
+        val offset = y * width
+        for (x in 0 until width) {
+            pixels[offset + x] = if (bitMatrix.get(x, y)) android.graphics.Color.BLACK else android.graphics.Color.WHITE
         }
-        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-        bitmap.setPixels(pixels, 0, width, 0, 0, width, height)
-        bitmap
-    } catch (e: Exception) {
-        null
     }
+    val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+    bitmap.setPixels(pixels, 0, width, 0, 0, width, height)
+    return bitmap
 }
