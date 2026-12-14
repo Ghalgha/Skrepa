@@ -62,5 +62,5 @@ name = "rdtt"
 path = "main.rs"
 
 [[bin]]
-name = "rdtt-server"
+name = "skrepa-server"
 path = "server_bin.rs"
