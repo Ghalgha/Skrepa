@@ -16,12 +16,13 @@ object QwdttLink : ProfileLinkParser {
         if (trimmed.isEmpty()) return null
 
         var candidate = trimmed
-        if (!trimmed.startsWith("[") && !trimmed.startsWith("{") && !trimmed.startsWith("qwdtt:")) {
+        if (!trimmed.startsWith("[") && !trimmed.startsWith("{") && !trimmed.startsWith("qwdtt:", ignoreCase = true)) {
             try {
                 candidate = String(Base64.decode(trimmed, Base64.DEFAULT), Charsets.UTF_8).trim()
             } catch (_: Exception) {
             }
         }
+        candidate = normalizeProfileUriScheme(candidate)
 
         if (!candidate.startsWith("qwdtt://config") && !candidate.startsWith("qwdtt:config")) {
             return null
@@ -31,7 +32,7 @@ object QwdttLink : ProfileLinkParser {
     }
 
     override fun parseSingleProfileUri(rawText: String): ConnectionProfile? {
-        val trimmed = rawText.trim()
+        val trimmed = normalizeProfileUriScheme(rawText)
         if (!trimmed.startsWith("qwdtt://config") && !trimmed.startsWith("qwdtt:config")) return null
 
         return try {

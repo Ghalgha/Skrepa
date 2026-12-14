@@ -8,7 +8,7 @@ object WdttLink : ProfileLinkParser {
     override val schemes: Set<String> = setOf("wdtt")
 
     override fun parseSingleProfileUri(rawText: String): ConnectionProfile? {
-        val trimmed = rawText.trim()
+        val trimmed = normalizeProfileUriScheme(rawText)
         if (!trimmed.startsWith("wdtt://")) return null
 
         return try {
