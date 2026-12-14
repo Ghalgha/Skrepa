@@ -142,10 +142,10 @@ tasks.register<Exec>("buildServerAsset") {
         "--target",
         "x86_64-unknown-linux-gnu",
         "--bin",
-        "rdtt-server",
+        "skrepa-server",
     )
     doLast {
-        val serverBinary = rootProject.file("target/x86_64-unknown-linux-gnu/release/rdtt-server")
+        val serverBinary = rootProject.file("target/x86_64-unknown-linux-gnu/release/skrepa-server")
         val serverAsset = rootProject.file("app/src/main/assets/server")
         serverBinary.copyTo(serverAsset, overwrite = true)
     }
