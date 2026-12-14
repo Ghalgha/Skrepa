@@ -113,7 +113,7 @@ fn write_wireguard_config(contents: &[u8]) -> std::io::Result<()> {
 }
 
 fn usage() {
-    println!("rdtt client options:");
+    println!("skrepa client options:");
     println!("  -peer host:port -vk HASHES -password PASSWORD");
     println!("  -turn HOSTS -port PORT -listen ADDRESS -n WORKERS");
     println!("  -mode vpn|socks|rawtun -notls -turn-transport udp|tcp");

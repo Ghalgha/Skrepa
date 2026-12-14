@@ -59,7 +59,7 @@ wreq-util = "0.2.1"
 x25519-dalek = { version = "2", features = ["static_secrets"] }
 
 [[bin]]
-name = "rdtt"
+name = "skrepa"
 path = "main.rs"
 
 [[bin]]
