@@ -1,9 +1,10 @@
 [package]
-name = "rdtt"
+name = "skrepa"
 version = "0.1.0"
 edition = "2024"
 
 [lib]
+name = "skrepa"
 path = "lib.rs"
 
 [dependencies]
