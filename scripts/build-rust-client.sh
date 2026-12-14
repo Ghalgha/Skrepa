@@ -43,7 +43,7 @@ fi
 
 read -r -a TARGET_ABI_LIST <<< "${TARGET_ABIS:-arm64-v8a armeabi-v7a x86_64}"
 LLVM_AR="$TOOLCHAIN/llvm-ar"
-BUILD_JOBS_PER_ABI="${BUILD_JOBS_PER_ABI:-2}"
+BUILD_JOBS_PER_ABI="${BUILD_JOBS_PER_ABI:-1}"
 LOG_DIR="$ROOT_DIR/target/android-build-logs"
 mkdir -p "$LOG_DIR"
 
@@ -86,10 +86,10 @@ build_abi() (
   export "AR_${TARGET_KEY}=$LLVM_AR"
   export RUSTFLAGS="${RUSTFLAGS:+$RUSTFLAGS }-C link-arg=-Wl,-z,max-page-size=16384"
 
-  BUILD_DIR="$ROOT_DIR/target/android/$ABI"
+  BUILD_DIR="$ROOT_DIR/target/android"
   LOG_FILE="$LOG_DIR/$ABI.log"
   echo "Building Rust client for $ABI ($TARGET) with $BUILD_JOBS_PER_ABI Cargo jobs"
-  cargo build --manifest-path "$ROOT_DIR/Cargo.toml" --target-dir "$BUILD_DIR" --release --target "$TARGET" --bin skrepa >"$LOG_FILE" 2>&1 || {
+  cargo build --manifest-path "$ROOT_DIR/Cargo.toml" --target-dir "$BUILD_DIR" --jobs "$BUILD_JOBS_PER_ABI" --release --target "$TARGET" --bin skrepa >"$LOG_FILE" 2>&1 || {
     cat "$LOG_FILE" >&2
     return 1
   }
