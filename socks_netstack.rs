@@ -231,6 +231,7 @@ struct TcpConnection {
 }
 
 struct PendingDns {
+    name: String,
     handles: Vec<(dns::QueryHandle, bool)>,
     ipv4_address: Option<Ipv4Addr>,
     has_any_address: bool,
@@ -479,6 +480,7 @@ fn run(
                         let _ = reply.send(Err("DNS query failed".to_owned()));
                     } else {
                         pending_dns.push(PendingDns {
+                            name,
                             handles,
                             ipv4_address: None,
                             has_any_address: false,
@@ -528,14 +530,11 @@ fn run(
                             pending.has_any_address = true;
                         }
                         if is_ipv4_query && pending.ipv4_address.is_none() {
-                            pending.ipv4_address = addresses
-                                .iter()
-                                .copied()
-                                .map(std_ip)
-                                .find_map(|address| match address {
-                                    IpAddr::V4(address) => Some(address),
-                                    IpAddr::V6(_) => None,
-                                });
+                            let resolved = addresses.iter().copied().map(std_ip).collect::<Vec<_>>();
+                            pending.ipv4_address = crate::socks5_policy::first_ipv4_ip_address(
+                                &pending.name,
+                                &resolved,
+                            ).ok();
                         }
                         pending.handles.remove(query_index);
                     }

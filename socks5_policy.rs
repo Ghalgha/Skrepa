@@ -2,11 +2,17 @@ use std::net::{IpAddr, Ipv4Addr};
 
 /// Selects the first IPv4 result, matching the Go netstack resolver.
 pub fn first_ipv4_address(name: &str, addresses: &[String]) -> Result<Ipv4Addr, String> {
+    let parsed = addresses
+        .iter()
+        .filter_map(|address| address.parse::<IpAddr>().ok())
+        .collect::<Vec<_>>();
+    first_ipv4_ip_address(name, &parsed)
+}
+
+pub(crate) fn first_ipv4_ip_address(name: &str, addresses: &[IpAddr]) -> Result<Ipv4Addr, String> {
     for address in addresses {
-        if let Ok(ip) = address.parse::<IpAddr>() {
-            if let IpAddr::V4(ipv4) = ip {
-                return Ok(ipv4);
-            }
+        if let IpAddr::V4(ipv4) = address {
+            return Ok(*ipv4);
         }
     }
     Err(format!("no IPv4 addresses for {name}"))

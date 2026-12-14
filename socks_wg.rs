@@ -253,7 +253,7 @@ pub async fn run_socks5_server(
                                 &password,
                             ).await {
                                 let message = format!("[ERR] socks: Failed to handle request: {error}");
-                                if !is_benign_socks_noise(&message) {
+                                if !crate::socks5_policy::is_benign_socks_noise(&message) {
                                     socks_log_print(&message);
                                 }
                             }
@@ -369,7 +369,7 @@ async fn handle_socks5_connection(
     // Rules are invoked only by CONNECT, BIND and UDP ASSOCIATE handlers.
     match command {
         1 => {
-            if !address.is_ipv4() {
+            if !crate::socks5_policy::allows_destination(Some(address)) {
                 stream.write_all(&[5, 2, 0, 1, 0, 0, 0, 0, 0, 0]).await?;
                 return Err(io::Error::new(io::ErrorKind::PermissionDenied, "IPv6 blocked by rules"));
             }
@@ -388,9 +388,16 @@ async fn handle_socks5_connection(
         }
     };
 
+    // Keep the final dial boundary IPv4-only as in the source SOCKS policy.
+    let target = SocketAddr::new(address, port);
+    if crate::socks5_policy::should_skip_ipv6_dial(&target.to_string()) {
+        stream.write_all(&[5, 2, 0, 1, 0, 0, 0, 0, 0, 0]).await?;
+        return Err(io::Error::new(io::ErrorKind::PermissionDenied, "IPv6 blocked by rules"));
+    }
+
     // Dial through the configured userspace network stack.
     let (to_tunnel, mut from_tunnel, bound_addr) = match engine
-        .open_stream(SocketAddr::new(address, port))
+        .open_stream(target)
         .await
     {
         Ok(stream) => stream,
@@ -506,19 +513,6 @@ fn normalize_ipv4_mapped(address: IpAddr) -> IpAddr {
 fn socks_log_print(message: &str) {
     let timestamp = Local::now().format("%Y/%m/%d %H:%M:%S");
     eprintln!("{timestamp} {message}");
-}
-
-fn is_benign_socks_noise(message: &str) -> bool {
-    let lower = message.to_lowercase();
-    if lower.contains("blocked by rules") || lower.contains("ipv6") {
-        return true;
-    }
-    if message.contains('[') && message.contains(']') && message.contains(':')
-        && (lower.contains("no route") || lower.contains("connect to"))
-    {
-        return true;
-    }
-    lower.contains("::") && (lower.contains("no route") || lower.contains("failed"))
 }
 
 enum Socks5Address {
