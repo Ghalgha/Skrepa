@@ -5,6 +5,20 @@ macro_rules! server_log {
     };
 }
 
+pub mod admin_api_client;
+pub mod connection_diagnostics;
+pub mod connection_pipeline;
+pub mod deploy_helpers;
+pub mod full_tunnel_config;
+pub mod peer_address;
+pub mod socks5_policy;
+pub mod subscription_import;
+pub mod user_agent_generator;
+pub mod vk_api_join;
+pub mod vk_call_liveness;
+pub mod vk_captcha_profile;
+pub mod vk_captcha_webview_ua;
+
 pub mod obfs;
 pub mod rtp_streams;
 pub mod wrap;
