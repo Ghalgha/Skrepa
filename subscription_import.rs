@@ -46,7 +46,7 @@ impl ParsedRemoteSubscription {
 fn opt_string(value: Option<&Value>, default: &str) -> String {
     match value {
         None => default.to_owned(),
-        Some(Value::Null) => "null".to_owned(),
+        Some(Value::Null) => default.to_owned(),
         Some(Value::String(value)) => value.clone(),
         Some(value) => value.to_string(),
     }
@@ -285,3 +285,12 @@ mod tests {
         assert!(profile.traffic_mb.is_nan());
     }
 }
+    #[test]
+    fn json_null_uses_android_opt_string_fallback() {
+        let parsed = parse_payload(r#"{"subscriptionName":null,"description":null,"profiles":[{"peer":null}]}"#).unwrap();
+        assert_eq!(parsed.subscription_name, None);
+        assert_eq!(parsed.description, "");
+        assert!(parsed.profiles.is_empty());
+        assert_eq!(parse_profile_object(&serde_json::json!({"peer":null})), None);
+    }
+

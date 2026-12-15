@@ -28,7 +28,7 @@ pub enum AdminApiResult<T> {
 fn opt_string(value: Option<&Value>, default: &str) -> String {
     match value {
         None => default.to_owned(),
-        Some(Value::Null) => "null".to_owned(),
+        Some(Value::Null) => default.to_owned(),
         Some(Value::String(value)) => value.clone(),
         Some(Value::Bool(value)) => value.to_string(),
         Some(Value::Number(value)) => value.to_string(),
@@ -310,5 +310,21 @@ mod certificate_pin_tests {
         assert!(decode_certificate_pin("sha256/").is_err());
         assert!(decode_certificate_pin("SHA256/AAAAAAAAAAAAAAAAAAAAAA==").is_err());
         assert!(decode_certificate_pin("sha256/not-base64!").is_err());
+    }
+
+    #[test]
+    fn json_null_uses_android_opt_string_fallback() {
+        let value = serde_json::json!({
+            "password": null,
+            "label": null,
+            "device_ids": [null],
+            "diag_key": null
+        });
+        let parsed = parse_password(&value);
+        assert_eq!(parsed.password, "");
+        assert_eq!(parsed.label, "");
+        assert_eq!(parsed.device_ids, vec![String::new()]);
+        assert_eq!(parsed.diag_key, "");
+        assert_eq!(error_message(Some(r#"{"error":null}"#), "fallback"), "fallback");
     }
 }
