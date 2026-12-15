@@ -28,7 +28,7 @@ pub enum AdminApiResult<T> {
 fn opt_string(value: Option<&Value>, default: &str) -> String {
     match value {
         None => default.to_owned(),
-        Some(Value::Null) => default.to_owned(),
+        Some(Value::Null) => "null".to_owned(),
         Some(Value::String(value)) => value.clone(),
         Some(Value::Bool(value)) => value.to_string(),
         Some(Value::Number(value)) => value.to_string(),
@@ -313,7 +313,7 @@ mod certificate_pin_tests {
     }
 
     #[test]
-    fn json_null_uses_android_opt_string_fallback() {
+    fn json_null_matches_android_opt_string_null_sentinel() {
         let value = serde_json::json!({
             "password": null,
             "label": null,
@@ -321,10 +321,10 @@ mod certificate_pin_tests {
             "diag_key": null
         });
         let parsed = parse_password(&value);
-        assert_eq!(parsed.password, "");
-        assert_eq!(parsed.label, "");
-        assert_eq!(parsed.device_ids, vec![String::new()]);
-        assert_eq!(parsed.diag_key, "");
-        assert_eq!(error_message(Some(r#"{"error":null}"#), "fallback"), "fallback");
+        assert_eq!(parsed.password, "null");
+        assert_eq!(parsed.label, "null");
+        assert_eq!(parsed.device_ids, vec!["null"]);
+        assert_eq!(parsed.diag_key, "null");
+        assert_eq!(error_message(Some(r#"{"error":null}"#), "fallback"), "null");
     }
 }
